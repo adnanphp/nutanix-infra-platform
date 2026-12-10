@@ -1,0 +1,16 @@
+# Copy to terraform.tfvars and fill in — terraform.tfvars is gitignored.
+
+prism_endpoint   = "10.0.0.100"
+prism_port       = 9440
+prism_api_key    = "your-service-account-api-key-here"
+prism_insecure   = true
+
+cluster_ext_id   = "00000000-0000-0000-0000-000000000000"
+subnet_name      = "vlan0-untagged"
+vlan_id          = 0
+
+vm_name              = "demo-vm-phase2"
+memory_size_mib      = 2048
+num_sockets          = 1
+num_cores_per_socket = 2
+disk_size_gib        = 20

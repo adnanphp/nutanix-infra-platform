@@ -9,7 +9,7 @@ A modular portfolio project demonstrating **Nutanix AHV automation, Terraform Ia
 | Phase | Module | Status | Focus |
 |-------|--------|--------|-------|
 | 1 | [`ahv-automation/`](./ahv-automation) | ✅ Done | FastAPI + Nutanix Prism v4 API (mock client), VM lifecycle |
-| 2 | `terraform/` | 🔜 Next | Nutanix + AWS Terraform modules, IaC |
+| 2 | [`terraform/`](./terraform) | ✅ Done | Nutanix v2 Terraform modules, VM + subnet data lookup |
 | 3 | `monitoring/` | ⏳ Planned | Prometheus + Grafana + Nutanix exporter |
 | 4 | `k8s/` | ⏳ Planned | Kubernetes on AHV |
 | 5 | `disaster-recovery/` | ⏳ Planned | Backup/restore simulation, RTO/RPO |
@@ -47,3 +47,17 @@ Phase 1 uses a mock Prism Central adapter — no Nutanix hardware required. The 
 
 Skills demonstrated
 Python · FastAPI · Pydantic · Pytest · Docker · Docker Compose · GitHub Actions · Nutanix Prism v4 API · Terraform (upcoming) · Prometheus/Grafana (upcoming) · Kubernetes (upcoming)
+
+## Phase 2 quick start (Terraform)
+
+```bash
+cd terraform/environments/dev
+cp terraform.tfvars.example terraform.tfvars
+# Fill in prism_endpoint, prism_api_key, cluster_ext_id, subnet_name
+terraform init
+terraform validate
+terraform plan
+# terraform apply   # requires a real Nutanix lab
+What this demonstrates: Terraform modules for nutanix_virtual_machine_v2 (v4 API), API-key provider auth, environment separation, and safe subnet lookup via data source (no network mutation).
+
+Honesty note: Phase 2 code is syntactically valid and terraform validate-clean. terraform plan requires a Prism Central endpoint. Without a lab, it is validated structurally only — not applied against live infrastructure.
