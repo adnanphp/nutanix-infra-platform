@@ -1,0 +1,10 @@
+{
+  "ext_id": "9f827833-1065-46ca-be82-fc7a738338f9",
+  "name": "demo-vm",
+  "description": "",
+  "power_state": "OFF",
+  "memory_size_mib": 1024,
+  "num_sockets": 1,
+  "num_cores_per_socket": 1,
+  "cluster_ext_id": "mock-cluster-001"
+}

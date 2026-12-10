@@ -1,0 +1,45 @@
+{
+  "data": [
+    {
+      "ext_id": "9fb00202-38af-49b8-bda9-b9f5c639967a",
+      "name": "web-01",
+      "description": "",
+      "power_state": "OFF",
+      "memory_size_mib": 2048,
+      "num_sockets": 2,
+      "num_cores_per_socket": 1,
+      "cluster_ext_id": "mock-cluster-001"
+    },
+    {
+      "ext_id": "b7cebe8e-5c85-4a81-886e-e87b35ed4bbc",
+      "name": "db-01",
+      "description": "",
+      "power_state": "OFF",
+      "memory_size_mib": 2048,
+      "num_sockets": 2,
+      "num_cores_per_socket": 1,
+      "cluster_ext_id": "mock-cluster-001"
+    },
+    {
+      "ext_id": "d4338ce2-e064-4b70-b3a1-3ecbf35093de",
+      "name": "demo-vm",
+      "description": "",
+      "power_state": "OFF",
+      "memory_size_mib": 2048,
+      "num_sockets": 1,
+      "num_cores_per_socket": 1,
+      "cluster_ext_id": "mock-cluster-001"
+    },
+    {
+      "ext_id": "2a49a3dc-6a00-409a-815b-81ad781ad9cf",
+      "name": "demo-vm",
+      "description": "",
+      "power_state": "OFF",
+      "memory_size_mib": 1024,
+      "num_sockets": 1,
+      "num_cores_per_socket": 1,
+      "cluster_ext_id": "mock-cluster-001"
+    }
+  ],
+  "total": 4
+}
