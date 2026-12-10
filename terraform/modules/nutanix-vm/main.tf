@@ -11,22 +11,30 @@ resource "nutanix_virtual_machine_v2" "this" {
   num_sockets          = var.num_sockets
   num_cores_per_socket = var.num_cores_per_socket
 
-  # Cluster reference (v2 uses list of cluster references)
-  clusters = [{
+  # Cluster reference — block syntax, not list assignment
+  cluster {
     ext_id = var.cluster_ext_id
-  }]
+  }
 
-  # NIC attached to the provided subnet
-  nics = [{
-    network_info = {
-      subnet = {
+  # NIC attached to the provided subnet — block syntax
+  nics {
+    network_info {
+      subnet {
         ext_id = var.subnet_ext_id
       }
     }
-  }]
+  }
 
-  # Boot disk
-  disks = [{
-    disk_size_bytes = var.disk_size_gib * 1024 * 1024 * 1024
-  }]
+  # Boot disk — block syntax with nested disk_address and backing_info
+  disks {
+    disk_address {
+      bus_type = "SCSI"
+      index    = 0
+    }
+    backing_info {
+      vm_disk {
+        disk_size_bytes = var.disk_size_gib * 1024 * 1024 * 1024
+      }
+    }
+  }
 }
