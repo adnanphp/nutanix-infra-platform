@@ -1,0 +1,44 @@
+# Full stack: Phase 1 API + exporter + Prometheus + Grafana
+# Run from repo root:  docker compose -f docker-compose.monitoring.yml up --build
+
+services:
+  ahv-api:
+    build: ./ahv-automation
+    ports:
+      - "8000:8000"
+    environment:
+      - PRISM_HOST=
+
+  nutanix-exporter:
+    build: ./monitoring/exporters
+    environment:
+      - AHV_API_URL=http://ahv-api:8000
+      - SCRAPE_INTERVAL=15
+      - EXPORTER_PORT=9101
+    ports:
+      - "9101:9101"
+    depends_on:
+      - ahv-api
+
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+    depends_on:
+      - nutanix-exporter
+
+  grafana:
+    image: grafana/grafana:11.1.0
+    environment:
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+      - GF_AUTH_ANONYMOUS_ORG_ROLE=Admin
+      - GF_AUTH_DISABLE_LOGIN_FORM=true
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/etc/grafana/dashboards:ro
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus

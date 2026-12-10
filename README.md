@@ -10,7 +10,7 @@ A modular portfolio project demonstrating **Nutanix AHV automation, Terraform Ia
 |-------|--------|--------|-------|
 | 1 | [`ahv-automation/`](./ahv-automation) | ✅ Done | FastAPI + Nutanix Prism v4 API (mock client), VM lifecycle |
 | 2 | [`terraform/`](./terraform) | ✅ Done | Nutanix v2 Terraform modules, VM + subnet data lookup |
-| 3 | `monitoring/` | ⏳ Planned | Prometheus + Grafana + Nutanix exporter |
+| 3 | [`monitoring/`](./monitoring) | ✅ Done | Prometheus + Grafana + Nutanix exporter |
 | 4 | `k8s/` | ⏳ Planned | Kubernetes on AHV |
 | 5 | `disaster-recovery/` | ⏳ Planned | Backup/restore simulation, RTO/RPO |
 
@@ -61,3 +61,14 @@ terraform plan
 What this demonstrates: Terraform modules for nutanix_virtual_machine_v2 (v4 API), API-key provider auth, environment separation, and safe subnet lookup via data source (no network mutation).
 
 Honesty note: Phase 2 code is syntactically valid and terraform validate-clean. terraform plan requires a Prism Central endpoint. Without a lab, it is validated structurally only — not applied against live infrastructure.
+
+## Phase 3 quick start (Monitoring)
+
+```bash
+docker compose -f docker-compose.monitoring.yml up --build
+# Grafana:    http://localhost:3000 → "Nutanix Overview"
+# Prometheus: http://localhost:9090 → Targets
+# Exporter:   http://localhost:9101/metrics
+What this demonstrates: a custom Prometheus exporter in Python, scrape
+configuration, Grafana provisioning (datasources + dashboards as code),
+and a full-stack CI smoke test.

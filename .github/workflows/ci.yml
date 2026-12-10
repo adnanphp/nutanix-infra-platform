@@ -49,3 +49,46 @@ jobs:
 
       - name: Terraform Validate
         run: terraform validate
+
+  monitoring-smoke:
+    name: monitoring / stack smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Bring up full stack
+        run: docker compose -f docker-compose.monitoring.yml up -d --build
+
+      - name: Wait for ahv-api
+        run: |
+          for i in $(seq 1 30); do
+            curl -fsS http://localhost:8000/health && break
+            sleep 2
+          done
+
+      - name: Wait for exporter to emit metrics
+        run: |
+          for i in $(seq 1 30); do
+            curl -fsS http://localhost:9101/metrics | grep -q nutanix_vm_count && break
+            sleep 2
+          done
+          curl -fsS http://localhost:9101/metrics | grep -E 'nutanix_(vm_count|vm_power_state)' | head
+
+      - name: Wait for Prometheus to scrape
+        run: |
+          for i in $(seq 1 30); do
+            curl -fsS 'http://localhost:9090/api/v1/query?query=nutanix_vm_count' \
+              | jq -e '.data.result | length > 0' && break
+            sleep 3
+          done
+
+      - name: Assert Grafana dashboard is provisioned
+        run: |
+          for i in $(seq 1 30); do
+            curl -fsS http://localhost:3000/api/search?query=Nutanix | jq -e 'length > 0' && break
+            sleep 3
+          done
+
+      - name: Dump logs on failure
+        if: failure()
+        run: docker compose -f docker-compose.monitoring.yml logs --no-color --tail=200

@@ -1,0 +1,10 @@
+apiVersion: 1
+providers:
+  - name: 'nutanix'
+    orgId: 1
+    folder: 'Nutanix'
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 10
+    options:
+      path: /etc/grafana/dashboards
