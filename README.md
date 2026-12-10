@@ -1,0 +1,49 @@
+# Nutanix Infrastructure Automation & Monitoring Platform
+
+A modular portfolio project demonstrating **Nutanix AHV automation, Terraform IaC, monitoring, Kubernetes, hybrid cloud, and disaster recovery** — built around Python, FastAPI, Docker, and GitHub Actions.
+
+> 🎯 **Goal:** one coherent story for **Nutanix Administrator / Infrastructure Engineer / Cloud Engineer / DevOps Engineer** roles.
+
+## Modules
+
+| Phase | Module | Status | Focus |
+|-------|--------|--------|-------|
+| 1 | [`ahv-automation/`](./ahv-automation) | ✅ Done | FastAPI + Nutanix Prism v4 API (mock client), VM lifecycle |
+| 2 | `terraform/` | 🔜 Next | Nutanix + AWS Terraform modules, IaC |
+| 3 | `monitoring/` | ⏳ Planned | Prometheus + Grafana + Nutanix exporter |
+| 4 | `k8s/` | ⏳ Planned | Kubernetes on AHV |
+| 5 | `disaster-recovery/` | ⏳ Planned | Backup/restore simulation, RTO/RPO |
+
+## Architecture (target)
+GitHub Actions
+│
+Terraform
+│
+┌───────┴───────┐
+│ │
+AWS Cloud Nutanix AHV
+EC2 / VPC VMs (Prism)
+│ │
+└───────┬───────┘
+│
+Applications
+│
+Monitoring
+(Prometheus + Grafana)
+
+text
+
+## Phase 1 quick start
+
+```bash
+cd ahv-automation
+docker compose up --build
+# Swagger UI: http://localhost:8000/docs
+pytest -v   # 5/5 passing
+https://ahv-automation/docs/screenshots/swagger-ui.png
+
+Honesty note
+Phase 1 uses a mock Prism Central adapter — no Nutanix hardware required. The real-client skeleton is present and ready for a lab cluster. See each module's README for details on what's simulated vs. real.
+
+Skills demonstrated
+Python · FastAPI · Pydantic · Pytest · Docker · Docker Compose · GitHub Actions · Nutanix Prism v4 API · Terraform (upcoming) · Prometheus/Grafana (upcoming) · Kubernetes (upcoming)
