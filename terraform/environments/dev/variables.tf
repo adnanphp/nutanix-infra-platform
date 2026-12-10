@@ -50,13 +50,13 @@ variable "memory_size_mib" {
 }
 
 variable "num_sockets" {
-  type        = number
-  default     = 1
+  type    = number
+  default = 1
 }
 
 variable "num_cores_per_socket" {
-  type        = number
-  default     = 2
+  type    = number
+  default = 2
 }
 
 variable "disk_size_gib" {
