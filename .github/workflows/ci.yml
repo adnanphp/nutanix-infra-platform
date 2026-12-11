@@ -162,3 +162,77 @@ jobs:
           kubectl get pods -n nutanix-platform
           kubectl logs -n nutanix-platform -l app=ahv-api --tail=50
           kubectl logs -n nutanix-platform -l app=nutanix-exporter --tail=50
+
+  disaster-recovery:
+    name: disaster-recovery / RTO RPO test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r disaster-recovery/requirements.txt
+
+      - name: Bring up DR stack
+        run: docker compose -f docker-compose.dr.yml up -d --build
+
+      - name: Wait for ahv-api
+        run: |
+          for i in $(seq 1 60); do
+            curl -fsS http://localhost:8000/health && break
+            sleep 2
+          done
+
+      - name: Wait for MinIO
+        run: |
+          for i in $(seq 1 30); do
+            curl -fsS http://localhost:9000/minio/health/live && break
+            sleep 2
+          done
+
+      - name: Seed VMs for backup
+        run: |
+          curl -fsS -X POST http://localhost:8000/vms \
+            -H "Content-Type: application/json" \
+            -d '{"name":"dr-test-vm","cluster_ext_id":"mock-cluster-001","memory_size_mib":1024}'
+          curl -fsS http://localhost:8000/vms | jq '.total'
+
+      - name: Backup
+        id: backup
+        run: |
+          python disaster-recovery/scripts/backup.py | tee /tmp/backup.out
+          echo "BACKUP_TIME=$(grep BACKUP_TIME= /tmp/backup.out | cut -d= -f2)" >> $GITHUB_ENV
+
+      - name: Simulate failure
+        run: python disaster-recovery/scripts/simulate_failure.py
+
+      - name: Restore
+        id: restore
+        run: |
+          python disaster-recovery/scripts/restore.py | tee /tmp/restore.out
+          echo "RESTORE_SECONDS=$(grep RESTORE_SECONDS= /tmp/restore.out | cut -d= -f2)" >> $GITHUB_ENV
+          echo "VM_COUNT_RESTORED=$(grep VM_COUNT_RESTORED= /tmp/restore.out | cut -d= -f2)" >> $GITHUB_ENV
+
+      - name: Generate report
+        run: |
+          python disaster-recovery/scripts/report.py | tee /tmp/report.out
+          grep -q "RTO_OK=True" /tmp/report.out
+          grep -q "RPO_OK=True" /tmp/report.out
+
+      - name: Upload report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dr-report
+          path: disaster-recovery/reports/dr-report.html
+
+      - name: Dump logs on failure
+        if: failure()
+        run: docker compose -f docker-compose.dr.yml logs --no-color --tail=100
+
+      - name: Tear down
+        if: always()
+        run: docker compose -f docker-compose.dr.yml down -v

@@ -1,0 +1,32 @@
+# Disaster recovery test stack: MinIO + Phase 1 API
+# Usage: docker compose -f docker-compose.dr.yml up -d
+services:
+  minio:
+    image: pgsty/silo:latest
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    volumes:
+      - minio-data:/data
+
+  ahv-api:
+    build: ./ahv-automation
+    ports:
+      - "8000:8000"
+    environment:
+      - PRISM_HOST=
+    depends_on:
+      minio:
+        condition: service_healthy
+
+volumes:
+  minio-data:

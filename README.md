@@ -12,7 +12,7 @@ A modular portfolio project demonstrating **Nutanix AHV automation, Terraform Ia
 | 2 | [`terraform/`](./terraform) | ✅ Done | Nutanix v2 Terraform modules, VM + subnet data lookup |
 | 3 | [`monitoring/`](./monitoring) | ✅ Done | Prometheus + Grafana + Nutanix exporter |
 | 4 | `k8s/` | ⏳ Planned | Kubernetes on AHV |
-| 5 | `disaster-recovery/` | ⏳ Planned | Backup/restore simulation, RTO/RPO |
+| 5 | [`disaster-recovery/`](./disaster-recovery) | ✅ Done | Backup/restore + RTO/RPO measurement |
 
 ## Architecture (target)
 GitHub Actions
@@ -72,3 +72,13 @@ docker compose -f docker-compose.monitoring.yml up --build
 What this demonstrates: a custom Prometheus exporter in Python, scrape
 configuration, Grafana provisioning (datasources + dashboards as code),
 and a full-stack CI smoke test.
+
+## Phase 5 quick start (Disaster Recovery)
+
+```bash
+docker compose -f docker-compose.dr.yml up -d --build
+python disaster-recovery/scripts/backup.py
+python disaster-recovery/scripts/simulate_failure.py
+python disaster-recovery/scripts/restore.py
+# See disaster-recovery/reports/dr-report.html
+What this demonstrates: S3-compatible backup via boto3, measured RTO/RPO (not assumed), HTML report generation, CI assertion that RTO stays under threshold.
