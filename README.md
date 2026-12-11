@@ -4,6 +4,10 @@ A modular portfolio project demonstrating **Nutanix AHV automation, Terraform Ia
 
 > 🎯 **Goal:** one coherent story for **Nutanix Administrator / Infrastructure Engineer / Cloud Engineer / DevOps Engineer** roles.
 
+> ✅ **All 5 phases complete.** All 6 CI jobs green on every push:
+> pytest · terraform validate · monitoring smoke · kubeconform · kind smoke · DR RTO/RPO
+
+
 ## Modules
 
 | Phase | Module | Status | Focus |
