@@ -86,3 +86,46 @@ python disaster-recovery/scripts/simulate_failure.py
 python disaster-recovery/scripts/restore.py
 # See disaster-recovery/reports/dr-report.html
 What this demonstrates: S3-compatible backup via boto3, measured RTO/RPO (not assumed), HTML report generation, CI assertion that RTO stays under threshold.
+
+---
+
+## Architecture
+
+```mermaid
+flowchart TB
+    subgraph Dev["Developer workflow"]
+        GH[GitHub push]
+        CI[GitHub Actions<br/>6 jobs]
+    end
+
+    subgraph P1["Phase 1 — AHV Automation"]
+        API[FastAPI + mock Prism]
+    end
+
+    subgraph P2["Phase 2 — Terraform IaC"]
+        TF[nutanix_virtual_machine_v2]
+    end
+
+    subgraph P3["Phase 3 — Monitoring"]
+        EXP[nutanix_exporter]
+        PROM[Prometheus]
+        GRAF[Grafana]
+    end
+
+    subgraph P4["Phase 4 — Kubernetes"]
+        K8S[kind cluster<br/>same 4 services]
+    end
+
+    subgraph P5["Phase 5 — Disaster Recovery"]
+        S3[(Silo / S3)]
+        RPT[RTO/RPO report]
+    end
+
+    GH --> CI
+    CI -.validates.-> P1 & P2 & P3 & P4 & P5
+    API --> EXP --> PROM --> GRAF
+    API -.backup.-> S3
+    S3 -.restore.-> API
+    API --> RPT
+    TF -.provisions.-> API
+    K8S -.runs.-> P1 & P3
