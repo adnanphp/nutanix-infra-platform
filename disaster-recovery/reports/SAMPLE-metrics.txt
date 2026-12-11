@@ -1,0 +1,25 @@
+Disaster Recovery Test — Sample Run
+Date: 2026-12-11
+Environment: Local Docker + pgsty/silo (S3-compatible)
+
+RTO (Recovery Time Objective)
+  Measured:   0.008 seconds
+  Threshold:  60 seconds
+  Result:     PASS
+
+RPO (Recovery Point Objective)
+  Measured:   <1 second (backup → failure gap)
+  Threshold:  120 seconds
+  Result:     PASS
+
+Workload
+  VMs backed up:    2 (web-01, db-01)
+  VMs restored:     2
+  Backup size:      585 bytes
+  Backup location:  s3://nutanix-backups/backups/20261211T155417Z.json
+
+Test steps
+  1. backup.py           → uploaded to MinIO/Silo
+  2. simulate_failure.py → deleted all VMs via API
+  3. restore.py          → recreated from backup, verified count
+  4. report.py           → generated HTML report with RTO/RPO
