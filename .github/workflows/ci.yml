@@ -92,3 +92,73 @@ jobs:
       - name: Dump logs on failure
         if: failure()
         run: docker compose -f docker-compose.monitoring.yml logs --no-color --tail=200
+
+  k8s-validate:
+    name: k8s / kubeconform (static)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install kubeconform
+        run: |
+          KUBECONFORM_VERSION="v0.7.0"
+          curl -fsSL "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz" | tar xz -C /usr/local/bin kubeconform
+          kubeconform -v
+
+      - name: Validate all k8s manifests
+        run: |
+          kubeconform -strict -summary \
+            -ignore-missing-schemas \
+            -kubernetes-version 1.30.0 \
+            k8s/
+
+  k8s-smoke:
+    name: k8s / kind smoke test (non-blocking)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create kind cluster
+        uses: helm/kind-action@v1.10.0
+        with:
+          cluster_name: nutanix-test
+
+      - name: Build Docker images locally
+        run: |
+          docker build -t nutanix-infra-platform-ahv-api:latest ./ahv-automation
+          docker build -t nutanix-infra-platform-nutanix-exporter:latest ./monitoring/exporters
+
+      - name: Load images into kind
+        run: |
+          kind load docker-image nutanix-infra-platform-ahv-api:latest --name nutanix-test
+          kind load docker-image nutanix-infra-platform-nutanix-exporter:latest --name nutanix-test
+
+      - name: Apply manifests
+        run: kubectl apply -k k8s/
+
+      - name: Wait for deployments
+        run: |
+          kubectl wait --for=condition=available --timeout=180s deployment/ahv-api -n nutanix-platform
+          kubectl wait --for=condition=available --timeout=180s deployment/nutanix-exporter -n nutanix-platform
+          kubectl wait --for=condition=available --timeout=180s deployment/prometheus -n nutanix-platform
+          kubectl wait --for=condition=available --timeout=180s deployment/grafana -n nutanix-platform
+
+      - name: Smoke test — API responds
+        run: |
+          kubectl port-forward svc/ahv-api 8000:8000 -n nutanix-platform &
+          sleep 3
+          curl -fsS http://localhost:8000/vms | jq '.total'
+
+      - name: Smoke test — exporter emits metrics
+        run: |
+          kubectl port-forward svc/nutanix-exporter 9101:9101 -n nutanix-platform &
+          sleep 3
+          curl -fsS http://localhost:9101/metrics | grep -q nutanix_vm_count
+
+      - name: Dump logs on failure
+        if: failure()
+        run: |
+          kubectl get pods -n nutanix-platform
+          kubectl logs -n nutanix-platform -l app=ahv-api --tail=50
+          kubectl logs -n nutanix-platform -l app=nutanix-exporter --tail=50
