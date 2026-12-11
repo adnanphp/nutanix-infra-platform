@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nutanix-exporter
+  namespace: nutanix-platform
+  labels:
+    app: nutanix-exporter
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: nutanix-exporter
+  template:
+    metadata:
+      labels:
+        app: nutanix-exporter
+    spec:
+      containers:
+        - name: exporter
+          image: nutanix-infra-platform-nutanix-exporter:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 9101
+          env:
+            - name: AHV_API_URL
+              value: "http://ahv-api:8000"
+            - name: SCRAPE_INTERVAL
+              value: "15"
+            - name: EXPORTER_PORT
+              value: "9101"
+          readinessProbe:
+            httpGet:
+              path: /metrics
+              port: 9101
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi

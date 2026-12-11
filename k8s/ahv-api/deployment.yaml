@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ahv-api
+  namespace: nutanix-platform
+  labels:
+    app: ahv-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ahv-api
+  template:
+    metadata:
+      labels:
+        app: ahv-api
+    spec:
+      containers:
+        - name: ahv-api
+          image: nutanix-infra-platform-ahv-api:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          env:
+            - name: PRISM_HOST
+              value: ""
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 20
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
