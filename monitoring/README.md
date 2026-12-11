@@ -38,3 +38,8 @@ Honesty note
 Metrics are derived from mock Prism data in ahv-automation/src/prism/mock_client.py.
 Point AHV_API_URL at a real Prism-backed deployment when a lab cluster is available —
 the exporter itself is production-pattern (labels, clear(), failure gauge).
+
+## Screenshots
+
+![Grafana — Nutanix Overview](docs/screenshots/grafana-overview.png)
+![Prometheus — targets](docs/screenshots/prometheus-targets.png)
