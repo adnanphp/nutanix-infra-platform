@@ -1,0 +1,35 @@
+# Backend development stack: PostgreSQL + backend API
+# Usage: docker compose -f docker-compose.backend.yml up -d
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: platform
+      POSTGRES_PASSWORD: platform
+      POSTGRES_DB: platform
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U platform -d platform"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build: ./backend
+    ports:
+      - "8001:8001"
+    environment:
+      ENVIRONMENT: development
+      DATABASE_URL: postgresql+psycopg://platform:platform@postgres:5432/platform
+      AHV_API_URL: http://ahv-api:8000
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: >
+      sh -c "alembic upgrade head && uvicorn app.api.main:app --host 0.0.0.0 --port 8001 --reload"
+
+volumes:
+  pgdata:
