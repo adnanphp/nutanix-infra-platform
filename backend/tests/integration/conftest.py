@@ -1,5 +1,6 @@
 """Integration test fixtures — use the real PostgreSQL container."""
 
+import contextlib
 import os
 
 import pytest
@@ -32,10 +33,8 @@ def db_session(pg_engine):
     finally:
         # The test may have left the session in a "needs rollback" state
         # (e.g. after an IntegrityError). Roll back before truncating.
-        try:
+        with contextlib.suppress(Exception):
             session.rollback()
-        except Exception:
-            pass
         # Fresh transaction for cleanup
         try:
             session.execute(text("TRUNCATE operations, vms RESTART IDENTITY CASCADE"))
