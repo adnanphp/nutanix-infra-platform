@@ -45,6 +45,8 @@ def db_session(pg_engine):
     finally:
         with contextlib.suppress(Exception):
             session.rollback()
-        session.execute(text("TRUNCATE operations, vms RESTART IDENTITY CASCADE"))
+        session.execute(
+            text("TRUNCATE users, organizations, operations, vms RESTART IDENTITY CASCADE")
+        )
         session.commit()
         session.close()
