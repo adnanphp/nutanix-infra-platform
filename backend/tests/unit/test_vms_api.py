@@ -92,7 +92,10 @@ def test_create_vm_upstream_failure_returns_502(client_with_fake_service):
     service._ahv.fail_create = True  # type: ignore[attr-defined]
     r = client_with_fake_service.post("/api/v1/vms", json={"name": "x", "cluster_ext_id": "c1"})
     assert r.status_code == 502
-    assert "create failed" in r.json()["detail"].lower()
+    body = r.json()
+    assert "error" in body
+    assert body["error"]["code"] == "upstream_error"
+    assert "create failed" in body["error"]["message"].lower()
 
 
 def test_operations_endpoint(client_with_fake_service):
@@ -105,3 +108,40 @@ def test_operations_endpoint(client_with_fake_service):
     body = r.json()
     assert body["total"] >= 1
     assert body["data"][0]["action"] == "create"
+
+
+def test_error_envelope_for_404(client_with_fake_service):
+    r = client_with_fake_service.get("/api/v1/vms/9999")
+    assert r.status_code == 404
+    body = r.json()
+    assert "error" in body
+    assert body["error"]["code"] == "not_found"
+
+
+def test_request_id_header_present(client_with_fake_service):
+    r = client_with_fake_service.get("/api/v1/vms")
+    assert "X-Request-ID" in r.headers
+    assert r.headers["X-Request-ID"]
+
+
+def test_request_id_echoed_if_provided(client_with_fake_service):
+    r = client_with_fake_service.get("/api/v1/vms", headers={"X-Request-ID": "test-123"})
+    assert r.headers["X-Request-ID"] == "test-123"
+
+
+def test_filter_query_params_accepted(client_with_fake_service):
+    # Create two VMs and power one on
+    created1 = client_with_fake_service.post(
+        "/api/v1/vms",
+        json={"name": "web-01", "cluster_ext_id": "c1"},
+    ).json()
+    client_with_fake_service.post(
+        "/api/v1/vms",
+        json={"name": "db-01", "cluster_ext_id": "c1"},
+    )
+    client_with_fake_service.post(f"/api/v1/vms/{created1['id']}/power", json={"action": "on"})
+    r = client_with_fake_service.get("/api/v1/vms?power_state=ON")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["total"] == 1
+    assert body["data"][0]["name"] == "web-01"

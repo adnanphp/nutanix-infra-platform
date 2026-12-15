@@ -1,9 +1,11 @@
 """SQLAlchemy implementation of the VMRepository port."""
 
-from sqlalchemy import func, select
+from typing import Any
+
+from sqlalchemy import Select, func, select
 from sqlalchemy.orm import Session
 
-from app.domain.operation import Operation
+from app.domain.operation import Operation, OperationStatus
 from app.domain.vm import VM, PowerState
 from app.infrastructure.db.models import OperationModel, VMModel
 
@@ -35,8 +37,6 @@ def _to_orm(vm: VM) -> VMModel:
 
 
 def _operation_to_domain(row: OperationModel) -> Operation:
-    from app.domain.operation import OperationStatus
-
     return Operation(
         id=row.id,
         vm_ext_id=row.vm_ext_id,
@@ -61,6 +61,21 @@ class SqlVMRepository:
         self._session.refresh(row)
         return _to_domain(row)
 
+    def update(self, vm: VM) -> VM:
+        if vm.id is None:
+            raise ValueError("cannot update VM without id")
+        row = self._session.get(VMModel, vm.id)
+        if not row:
+            raise ValueError(f"VM {vm.id} not found")
+        row.name = vm.name
+        row.memory_size_mib = vm.memory_size_mib
+        row.num_sockets = vm.num_sockets
+        row.num_cores_per_socket = vm.num_cores_per_socket
+        row.power_state = vm.power_state.value
+        self._session.commit()
+        self._session.refresh(row)
+        return _to_domain(row)
+
     def get_by_id(self, vm_id: int) -> VM | None:
         row = self._session.get(VMModel, vm_id)
         return _to_domain(row) if row else None
@@ -71,18 +86,39 @@ class SqlVMRepository:
         ).scalar_one_or_none()
         return _to_domain(row) if row else None
 
-    def list_all(self, limit: int = 100, offset: int = 0) -> list[VM]:
-        rows = (
-            self._session.execute(
-                select(VMModel).order_by(VMModel.id.desc()).limit(limit).offset(offset)
-            )
-            .scalars()
-            .all()
-        )
+    def _apply_filters(
+        self,
+        stmt: Select[Any],
+        power_state: str | None,
+        name_contains: str | None,
+    ) -> Select[Any]:
+        if power_state:
+            stmt = stmt.where(VMModel.power_state == power_state)
+        if name_contains:
+            stmt = stmt.where(VMModel.name.ilike(f"%{name_contains}%"))
+        return stmt
+
+    def list_all(
+        self,
+        limit: int = 100,
+        offset: int = 0,
+        power_state: str | None = None,
+        name_contains: str | None = None,
+    ) -> list[VM]:
+        stmt = select(VMModel)
+        stmt = self._apply_filters(stmt, power_state, name_contains)
+        stmt = stmt.order_by(VMModel.id.desc()).limit(limit).offset(offset)
+        rows = self._session.execute(stmt).scalars().all()
         return [_to_domain(r) for r in rows]
 
-    def count(self) -> int:
-        return self._session.execute(select(func.count()).select_from(VMModel)).scalar_one()
+    def count(
+        self,
+        power_state: str | None = None,
+        name_contains: str | None = None,
+    ) -> int:
+        stmt = select(func.count()).select_from(VMModel)
+        stmt = self._apply_filters(stmt, power_state, name_contains)
+        return self._session.execute(stmt).scalar_one()
 
     def delete(self, vm_id: int) -> bool:
         row = self._session.get(VMModel, vm_id)

@@ -61,9 +61,20 @@ class VMService:
             raise VMNotFoundError(vm_id)
         return vm
 
-    def list_vms(self, limit: int = 100, offset: int = 0) -> tuple[list[VM], int]:
-        vms = self._repo.list_all(limit=limit, offset=offset)
-        total = self._repo.count()
+    def list_vms(
+        self,
+        limit: int = 100,
+        offset: int = 0,
+        power_state: str | None = None,
+        name_contains: str | None = None,
+    ) -> tuple[list[VM], int]:
+        vms = self._repo.list_all(
+            limit=limit,
+            offset=offset,
+            power_state=power_state,
+            name_contains=name_contains,
+        )
+        total = self._repo.count(power_state=power_state, name_contains=name_contains)
         return vms, total
 
     def power_vm(self, vm_id: int, action: str) -> VM:
@@ -83,15 +94,17 @@ class VMService:
             self._record(vm.ext_id or "", op_action, "failed", str(exc))
             raise UpstreamError(f"AHV power {action} failed: {exc}") from exc
 
-        # Domain-only state change; persistence comes in 6.4 with repo.update()
         if action == "on":
             vm.power_on()
         elif action == "off":
             vm.power_off()
         else:
             vm.restart()
+
+        # Persist the state change — added in 6.5
+        updated = self._repo.update(vm)
         self._record(vm.ext_id or "", op_action, "succeeded")
-        return vm
+        return updated
 
     def delete_vm(self, vm_id: int) -> None:
         vm = self.get_vm(vm_id)

@@ -41,9 +41,16 @@ def create_vm(
 def list_vms(
     limit: int = Query(100, ge=1, le=500),
     offset: int = Query(0, ge=0),
+    power_state: str | None = Query(None, pattern="^(ON|OFF|PAUSED)$"),
+    name: str | None = Query(None, min_length=1),
     service: VMService = Depends(get_vm_service),
 ) -> VMListResponse:
-    vms, total = service.list_vms(limit=limit, offset=offset)
+    vms, total = service.list_vms(
+        limit=limit,
+        offset=offset,
+        power_state=power_state,
+        name_contains=name,
+    )
     return VMListResponse(
         data=[VMResponse.from_domain(v) for v in vms],
         total=total,
@@ -93,9 +100,6 @@ def list_operations(
     vm_id: int,
     service: VMService = Depends(get_vm_service),
 ) -> OperationListResponse:
-    # Ensure the VM exists
-    service.get_vm(vm_id)
-    # Filter operations by vm
     vm = service.get_vm(vm_id)
     ops = [o for o in service.list_operations() if o.vm_ext_id == vm.ext_id]
     return OperationListResponse(

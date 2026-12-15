@@ -14,6 +14,12 @@ class FakeVMRepository:
         self._vms[vm.id] = vm
         return vm
 
+    def update(self, vm: VM) -> VM:
+        if vm.id is None or vm.id not in self._vms:
+            raise ValueError(f"VM {vm.id} not found")
+        self._vms[vm.id] = vm
+        return vm
+
     def get_by_id(self, vm_id: int) -> VM | None:
         return self._vms.get(vm_id)
 
@@ -23,12 +29,32 @@ class FakeVMRepository:
                 return vm
         return None
 
-    def list_all(self, limit: int = 100, offset: int = 0) -> list[VM]:
-        ordered = sorted(self._vms.values(), key=lambda v: v.id or 0, reverse=True)
+    def list_all(
+        self,
+        limit: int = 100,
+        offset: int = 0,
+        power_state: str | None = None,
+        name_contains: str | None = None,
+    ) -> list[VM]:
+        vms = list(self._vms.values())
+        if power_state:
+            vms = [v for v in vms if v.power_state.value == power_state]
+        if name_contains:
+            needle = name_contains.lower()
+            vms = [v for v in vms if needle in v.name.lower()]
+        ordered = sorted(vms, key=lambda v: v.id or 0, reverse=True)
         return ordered[offset : offset + limit]
 
-    def count(self) -> int:
-        return len(self._vms)
+    def count(
+        self,
+        power_state: str | None = None,
+        name_contains: str | None = None,
+    ) -> int:
+        return len(
+            self.list_all(
+                limit=10**9, offset=0, power_state=power_state, name_contains=name_contains
+            )
+        )
 
     def delete(self, vm_id: int) -> bool:
         return self._vms.pop(vm_id, None) is not None
