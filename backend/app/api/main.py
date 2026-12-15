@@ -4,6 +4,7 @@ from fastapi import FastAPI
 
 from app import __version__
 from app.api.errors import register_error_handlers
+from app.api.metrics import metrics_endpoint
 from app.api.middleware import RequestIDMiddleware
 from app.api.v1 import router as v1_router
 from app.core.config import settings
@@ -16,17 +17,37 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title=settings.app_name,
         version=__version__,
+        description=(
+            "Backend API for the Nutanix Infrastructure Management Platform. "
+            "Manages AHV VM lifecycle through a clean-architecture service layer "
+            "backed by PostgreSQL. Consumes the Phase 1 AHV automation API as "
+            "the upstream Prism adapter."
+        ),
         openapi_url=f"{settings.api_v1_prefix}/openapi.json",
         docs_url=f"{settings.api_v1_prefix}/docs",
         redoc_url=None,
+        openapi_tags=[
+            {"name": "meta", "description": "Health and version endpoints."},
+            {
+                "name": "vms",
+                "description": "Nutanix AHV VM lifecycle management. "
+                "All write operations call the Phase 1 AHV API upstream and "
+                "persist the resulting state in PostgreSQL.",
+            },
+        ],
     )
 
     app.add_middleware(RequestIDMiddleware)
     register_error_handlers(app)
+
+    # Prometheus metrics endpoint (outside /api/v1 — conventional path)
+    app.add_route("/metrics", metrics_endpoint, methods=["GET"], include_in_schema=False)
+
     app.include_router(v1_router, prefix=settings.api_v1_prefix)
 
-    @app.get("/health", tags=["meta"])
+    @app.get("/health", tags=["meta"], summary="Service health check")
     def health() -> dict[str, str]:
+        """Lightweight liveness check. Does not touch the database."""
         return {
             "status": "ok",
             "module": "backend",
