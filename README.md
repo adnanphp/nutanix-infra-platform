@@ -7,7 +7,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Project-Portfolio-blue?style=for-the-badge" alt="Portfolio Project">
   <img src="https://img.shields.io/badge/Infrastructure-5%2F5%20Complete-brightgreen?style=for-the-badge" alt="Infrastructure phases complete">
-  <img src="https://img.shields.io/badge/Full--Stack-Phase%206%20in%20progress-yellow?style=for-the-badge" alt="Full-stack in progress">
+  <img src="https://img.shields.io/badge/Full--Stack-Phase%206%20complete-brightgreen?style=for-the-badge" alt="Full-stack phase 6 complete">
   <img src="https://img.shields.io/badge/CI-passing-brightgreen?style=for-the-badge" alt="CI passing">
 </p>
 
@@ -17,7 +17,7 @@ A hands-on portfolio project demonstrating **Nutanix AHV automation, Terraform I
 
 > ✅ **Infrastructure phases 1–5 complete.** Six GitHub Actions CI jobs validate the infrastructure on every push: pytest, Terraform validation, monitoring smoke tests, kubeconform, kind smoke tests, and disaster recovery RTO/RPO checks.
 
-> 🚧 **Full-stack phases 6–12 in progress.** The platform is being extended into a proper full-stack infrastructure management application with a FastAPI + PostgreSQL backend and a React + TypeScript frontend.
+> ✅ **Phase 6 complete.** The backend is done: FastAPI + PostgreSQL + Alembic, clean architecture with enforced layer boundaries, 43 passing tests (unit + integration + e2e), Prometheus `/metrics`, rich OpenAPI docs. Phases 7–12 are the next steps toward full-stack.
 
 ---
 
@@ -48,7 +48,7 @@ Each phase delivers a working, tested increment. Later phases reuse earlier work
 
 | Phase | Module | Status | Main Focus |
 |---|---|---|---|
-| 6 | [`backend/`](./backend) | 🚧 In progress | FastAPI + PostgreSQL + Alembic, clean architecture, modular monolith |
+| 6 | [`backend/`](./backend) | ✅ Complete | FastAPI + PostgreSQL + Alembic, clean architecture, modular monolith |
 | 7 | `backend/` (auth) | 🔜 Planned | JWT + RBAC + multi-tenancy, Argon2id, OWASP API Top 10 |
 | 8 | `backend/` (jobs) | 🔜 Planned | Celery + RabbitMQ + Redis, idempotency, retries, saga, SSE progress |
 | 9 | `backend/` (observability) | 🔜 Planned | OpenTelemetry (traces/metrics/logs), app metrics, circuit breakers |
