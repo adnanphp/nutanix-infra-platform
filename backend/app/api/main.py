@@ -29,6 +29,11 @@ def create_app() -> FastAPI:
         openapi_tags=[
             {"name": "meta", "description": "Health and version endpoints."},
             {
+                "name": "auth",
+                "description": "Authentication: register, login, refresh, and current-user lookup. "
+                "Issues JWT access tokens (30 min) and refresh tokens (7 days).",
+            },
+            {
                 "name": "vms",
                 "description": "Nutanix AHV VM lifecycle management. "
                 "All write operations call the Phase 1 AHV API upstream and "

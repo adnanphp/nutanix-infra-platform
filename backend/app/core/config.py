@@ -22,11 +22,13 @@ class Settings(BaseSettings):
     ahv_api_url: str = "http://localhost:8000"
     ahv_timeout_seconds: float = 10.0
 
-    # Phase 7 placeholders (auth not implemented yet)
-    auth_enabled: bool = False
+    # Auth (Phase 7)
+    auth_enabled: bool = False  # toggled on in session 7.4
     jwt_secret: str = "change-me-in-prod"
     jwt_algorithm: str = "HS256"
-    jwt_expire_minutes: int = 60
+    jwt_access_expire_minutes: int = 30
+    jwt_refresh_expire_days: int = 7
+    jwt_issuer: str = "nutanix-platform"
 
 
 settings = Settings()

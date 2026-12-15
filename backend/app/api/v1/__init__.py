@@ -2,11 +2,13 @@
 
 from fastapi import APIRouter
 
+from app.api.v1.auth import router as auth_router
 from app.api.v1.router import router as meta_router
 from app.api.v1.vms import router as vms_router
 
 router = APIRouter()
 router.include_router(meta_router)
+router.include_router(auth_router)
 router.include_router(vms_router)
 
 __all__ = ["router"]
