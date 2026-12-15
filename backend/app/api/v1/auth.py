@@ -1,9 +1,8 @@
 """Auth routes — register, login, refresh, me."""
 
-from typing import Annotated
+from fastapi import APIRouter, Depends, HTTPException, status
 
-from fastapi import APIRouter, Depends, Header, HTTPException, status
-
+from app.api.v1.auth_deps import get_current_user
 from app.api.v1.deps import get_auth_service
 from app.api.v1.schemas.auth import (
     LoginRequest,
@@ -20,7 +19,7 @@ from app.application.auth_service import (
     InvalidRefreshTokenError,
     OrganizationNotFoundError,
 )
-from app.domain.user import Role
+from app.domain.user import Role, User
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -106,17 +105,8 @@ def refresh(
 @router.get(
     "/me",
     response_model=UserResponse,
-    summary="Get the current user (from Bearer token)",
+    summary="Get the current user",
+    description="Returns the user record associated with the Bearer access token.",
 )
-def me(
-    authorization: Annotated[str | None, Header()] = None,
-    service: AuthService = Depends(get_auth_service),
-) -> UserResponse:
-    if not authorization or not authorization.lower().startswith("bearer "):
-        raise HTTPException(status_code=401, detail="missing bearer token")
-    token = authorization.split(" ", 1)[1]
-    try:
-        user = service.verify_access_token(token)
-    except InvalidCredentialsError as exc:
-        raise HTTPException(status_code=401, detail=str(exc)) from exc
+def me(user: User = Depends(get_current_user)) -> UserResponse:
     return UserResponse.from_domain(user)
