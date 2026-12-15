@@ -31,6 +31,7 @@ def test_vms_table_schema(pg_engine):
     assert "num_sockets" in cols
     assert "num_cores_per_socket" in cols
     assert "power_state" in cols
+    assert "organization_id" in cols
     assert "created_at" in cols
 
     # ext_id must be unique (it's the upstream identifier)

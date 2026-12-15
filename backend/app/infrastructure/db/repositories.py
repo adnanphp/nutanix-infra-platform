@@ -1,4 +1,4 @@
-"""SQLAlchemy implementation of the VMRepository port."""
+"""SQLAlchemy implementation of the VMRepository port. Org-scoped queries."""
 
 from typing import Any
 
@@ -16,6 +16,7 @@ def _to_domain(row: VMModel) -> VM:
         ext_id=row.ext_id,
         name=row.name,
         cluster_ext_id=row.cluster_ext_id,
+        organization_id=row.organization_id,
         memory_size_mib=row.memory_size_mib,
         num_sockets=row.num_sockets,
         num_cores_per_socket=row.num_cores_per_socket,
@@ -29,6 +30,7 @@ def _to_orm(vm: VM) -> VMModel:
         ext_id=vm.ext_id or "",
         name=vm.name,
         cluster_ext_id=vm.cluster_ext_id,
+        organization_id=vm.organization_id,
         memory_size_mib=vm.memory_size_mib,
         num_sockets=vm.num_sockets,
         num_cores_per_socket=vm.num_cores_per_socket,
@@ -89,9 +91,12 @@ class SqlVMRepository:
     def _apply_filters(
         self,
         stmt: Select[Any],
+        organization_id: int | None,
         power_state: str | None,
         name_contains: str | None,
     ) -> Select[Any]:
+        if organization_id is not None:
+            stmt = stmt.where(VMModel.organization_id == organization_id)
         if power_state:
             stmt = stmt.where(VMModel.power_state == power_state)
         if name_contains:
@@ -102,22 +107,24 @@ class SqlVMRepository:
         self,
         limit: int = 100,
         offset: int = 0,
+        organization_id: int | None = None,
         power_state: str | None = None,
         name_contains: str | None = None,
     ) -> list[VM]:
         stmt = select(VMModel)
-        stmt = self._apply_filters(stmt, power_state, name_contains)
+        stmt = self._apply_filters(stmt, organization_id, power_state, name_contains)
         stmt = stmt.order_by(VMModel.id.desc()).limit(limit).offset(offset)
         rows = self._session.execute(stmt).scalars().all()
         return [_to_domain(r) for r in rows]
 
     def count(
         self,
+        organization_id: int | None = None,
         power_state: str | None = None,
         name_contains: str | None = None,
     ) -> int:
         stmt = select(func.count()).select_from(VMModel)
-        stmt = self._apply_filters(stmt, power_state, name_contains)
+        stmt = self._apply_filters(stmt, organization_id, power_state, name_contains)
         return self._session.execute(stmt).scalar_one()
 
     def delete(self, vm_id: int) -> bool:

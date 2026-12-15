@@ -4,8 +4,10 @@ import contextlib
 import os
 
 import pytest
+from app.domain.user import Organization
 from app.infrastructure.db import models  # noqa: F401 — register models
 from app.infrastructure.db.base import Base
+from app.infrastructure.db.repositories_auth import SqlOrganizationRepository
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
 from testcontainers.postgres import PostgresContainer
@@ -49,4 +51,26 @@ def db_session(pg_engine):
             text("TRUNCATE users, organizations, operations, vms RESTART IDENTITY CASCADE")
         )
         session.commit()
+        session.close()
+
+
+@pytest.fixture
+def seeded_org(pg_engine):
+    """Ensure an organization named 'test-org-1' exists; return its id.
+
+    Idempotent: if a prior test already created it (e.g., when the test
+    doesn't use db_session so no truncate happened), reuse the existing row.
+    This handles the e2e tests which don't truncate between tests.
+    """
+    SessionLocal = sessionmaker(bind=pg_engine, autoflush=False, autocommit=False)
+    session: Session = SessionLocal()
+    try:
+        repo = SqlOrganizationRepository(session)
+        existing = repo.get_by_name("test-org-1")
+        if existing is not None and existing.id is not None:
+            return existing.id
+        org = repo.add(Organization(name="test-org-1"))
+        assert org.id is not None
+        return org.id
+    finally:
         session.close()

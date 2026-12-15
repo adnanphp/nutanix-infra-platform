@@ -17,10 +17,12 @@ class VM:
 
     The `ext_id` is the identifier assigned by the upstream Prism API.
     The `id` is the platform's own database ID (None until persisted).
+    The `organization_id` ties the VM to exactly one tenant.
     """
 
     name: str
     cluster_ext_id: str
+    organization_id: int
     memory_size_mib: int = 1024
     num_sockets: int = 1
     num_cores_per_socket: int = 1
@@ -38,6 +40,8 @@ class VM:
             raise ValueError("VM must have at least 1 socket")
         if self.num_cores_per_socket < 1:
             raise ValueError("VM must have at least 1 core per socket")
+        if self.organization_id < 1:
+            raise ValueError("VM must belong to an organization")
 
     def power_on(self) -> None:
         self.power_state = PowerState.ON

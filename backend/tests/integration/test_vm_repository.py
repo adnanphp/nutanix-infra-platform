@@ -9,7 +9,8 @@ pytestmark = pytest.mark.integration
 
 
 @pytest.fixture
-def repo(db_session):
+def repo(db_session, seeded_org):
+    """VM repository backed by a session whose org 1 exists."""
     return SqlVMRepository(db_session)
 
 
@@ -18,6 +19,7 @@ def _make_vm(name: str = "test-vm", **overrides) -> VM:
         ext_id=overrides.get("ext_id", f"ext-{name}"),
         name=name,
         cluster_ext_id="mock-cluster-001",
+        organization_id=overrides.get("organization_id", 1),
         memory_size_mib=overrides.get("memory_size_mib", 2048),
     )
 

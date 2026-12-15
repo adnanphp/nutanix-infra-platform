@@ -9,7 +9,7 @@ from app.domain.vm import VM
 
 
 class VMRepository(Protocol):
-    """Persistence interface for VM entities."""
+    """Persistence interface for VM entities. All queries are org-scoped."""
 
     def add(self, vm: VM) -> VM: ...
     def update(self, vm: VM) -> VM: ...
@@ -19,11 +19,13 @@ class VMRepository(Protocol):
         self,
         limit: int = 100,
         offset: int = 0,
+        organization_id: int | None = None,
         power_state: str | None = None,
         name_contains: str | None = None,
     ) -> list[VM]: ...
     def count(
         self,
+        organization_id: int | None = None,
         power_state: str | None = None,
         name_contains: str | None = None,
     ) -> int: ...

@@ -15,13 +15,13 @@ def service():
 
 
 def test_create_vm_persists_and_records_operation(service):
-    vm = service.create_vm("web-01", "cluster-1", memory_size_mib=2048)
+    vm = service.create_vm("web-01", "cluster-1", organization_id=1, memory_size_mib=2048)
     assert vm.id is not None
     assert vm.ext_id is not None
     assert vm.name == "web-01"
     assert vm.power_state == PowerState.OFF
 
-    ops = service.list_operations()
+    ops = service.list_operations(organization_id=1)
     assert len(ops) == 1
     assert ops[0].action == OperationAction.CREATE.value
     assert ops[0].status.value == "succeeded"
@@ -30,8 +30,8 @@ def test_create_vm_persists_and_records_operation(service):
 def test_create_vm_records_failure_when_upstream_fails(service):
     service._ahv.fail_create = True  # type: ignore[attr-defined]
     with pytest.raises(UpstreamError):
-        service.create_vm("fail-vm", "cluster-1")
-    ops = service.list_operations()
+        service.create_vm("fail-vm", "cluster-1", organization_id=1)
+    ops = service.list_operations(organization_id=1)
     assert len(ops) == 1
     assert ops[0].status.value == "failed"
     assert "create failed" in ops[0].message
@@ -39,53 +39,53 @@ def test_create_vm_records_failure_when_upstream_fails(service):
 
 def test_get_vm_raises_when_missing(service):
     with pytest.raises(VMNotFoundError):
-        service.get_vm(999)
+        service.get_vm(999, organization_id=1)
 
 
 def test_list_vms_returns_total(service):
-    service.create_vm("a", "c1")
-    service.create_vm("b", "c1")
-    service.create_vm("c", "c1")
-    vms, total = service.list_vms()
+    service.create_vm("a", "c1", organization_id=1)
+    service.create_vm("b", "c1", organization_id=1)
+    service.create_vm("c", "c1", organization_id=1)
+    vms, total = service.list_vms(organization_id=1)
     assert total == 3
     assert len(vms) == 3
 
 
 def test_power_vm_on_updates_state_and_records_operation(service):
-    vm = service.create_vm("web", "c1")
-    updated = service.power_vm(vm.id, "on")  # type: ignore[arg-type]
+    vm = service.create_vm("web", "c1", organization_id=1)
+    updated = service.power_vm(vm.id, "on", organization_id=1)  # type: ignore[arg-type]
     assert updated.power_state == PowerState.ON
-    ops = service.list_operations()
+    ops = service.list_operations(organization_id=1)
     # first op = create, second op = power:on (list_operations reverses)
     assert ops[0].action == OperationAction.POWER_ON.value
 
 
 def test_power_vm_invalid_action_raises(service):
-    vm = service.create_vm("web", "c1")
+    vm = service.create_vm("web", "c1", organization_id=1)
     with pytest.raises(ValueError, match="invalid action"):
-        service.power_vm(vm.id, "explode")  # type: ignore[arg-type]
+        service.power_vm(vm.id, "explode", organization_id=1)  # type: ignore[arg-type]
 
 
 def test_power_vm_records_failure_when_upstream_fails(service):
-    vm = service.create_vm("web", "c1")
+    vm = service.create_vm("web", "c1", organization_id=1)
     service._ahv.fail_power = True  # type: ignore[attr-defined]
     with pytest.raises(UpstreamError):
-        service.power_vm(vm.id, "on")  # type: ignore[arg-type]
-    ops = service.list_operations()
+        service.power_vm(vm.id, "on", organization_id=1)  # type: ignore[arg-type]
+    ops = service.list_operations(organization_id=1)
     assert ops[0].status.value == "failed"
 
 
 def test_delete_vm_removes_and_records_operation(service):
-    vm = service.create_vm("web", "c1")
-    service.delete_vm(vm.id)  # type: ignore[arg-type]
+    vm = service.create_vm("web", "c1", organization_id=1)
+    service.delete_vm(vm.id, organization_id=1)  # type: ignore[arg-type]
     with pytest.raises(VMNotFoundError):
-        service.get_vm(vm.id)  # type: ignore[arg-type]
-    ops = service.list_operations()
+        service.get_vm(vm.id, organization_id=1)  # type: ignore[arg-type]
+    ops = service.list_operations(organization_id=1)
     assert ops[0].action == OperationAction.DELETE.value
 
 
 def test_create_vm_validates_domain_rules(service):
     with pytest.raises(ValueError, match="memory"):
-        service.create_vm("bad", "c1", memory_size_mib=100)
+        service.create_vm("bad", "c1", organization_id=1, memory_size_mib=100)
     with pytest.raises(ValueError, match="name"):
-        service.create_vm("", "c1")
+        service.create_vm("", "c1", organization_id=1)

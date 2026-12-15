@@ -33,10 +33,13 @@ class FakeVMRepository:
         self,
         limit: int = 100,
         offset: int = 0,
+        organization_id: int | None = None,
         power_state: str | None = None,
         name_contains: str | None = None,
     ) -> list[VM]:
         vms = list(self._vms.values())
+        if organization_id is not None:
+            vms = [v for v in vms if v.organization_id == organization_id]
         if power_state:
             vms = [v for v in vms if v.power_state.value == power_state]
         if name_contains:
@@ -47,12 +50,17 @@ class FakeVMRepository:
 
     def count(
         self,
+        organization_id: int | None = None,
         power_state: str | None = None,
         name_contains: str | None = None,
     ) -> int:
         return len(
             self.list_all(
-                limit=10**9, offset=0, power_state=power_state, name_contains=name_contains
+                limit=10**9,
+                offset=0,
+                organization_id=organization_id,
+                power_state=power_state,
+                name_contains=name_contains,
             )
         )
 

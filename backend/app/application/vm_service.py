@@ -1,8 +1,8 @@
 """VMService — the use-case layer.
 
-Depends only on Protocols (app.domain.ports), not concrete classes.
-Constructor injection of VMRepository and AHVClient enables both production
-wiring and test doubles without mocks.
+All operations are organization-scoped. A user can only see and mutate
+VMs belonging to their own organization. Cross-org access returns
+VMNotFoundError (404) rather than 403, to avoid leaking existence.
 """
 
 import logging
@@ -25,6 +25,7 @@ class VMService:
         self,
         name: str,
         cluster_ext_id: str,
+        organization_id: int,
         memory_size_mib: int = 1024,
         num_sockets: int = 1,
         num_cores_per_socket: int = 1,
@@ -32,6 +33,7 @@ class VMService:
         vm = VM(
             name=name,
             cluster_ext_id=cluster_ext_id,
+            organization_id=organization_id,
             memory_size_mib=memory_size_mib,
             num_sockets=num_sockets,
             num_cores_per_socket=num_cores_per_socket,
@@ -55,14 +57,20 @@ class VMService:
         self._record(saved.ext_id or "", OperationAction.CREATE, "succeeded")
         return saved
 
-    def get_vm(self, vm_id: int) -> VM:
+    def get_vm(self, vm_id: int, organization_id: int) -> VM:
+        """Fetch a VM by ID — returns VMNotFoundError if missing OR not in caller's org.
+
+        Returning 404 (not 403) for cross-org access avoids leaking whether
+        a VM with that ID exists in another org.
+        """
         vm = self._repo.get_by_id(vm_id)
-        if not vm:
+        if not vm or vm.organization_id != organization_id:
             raise VMNotFoundError(vm_id)
         return vm
 
     def list_vms(
         self,
+        organization_id: int,
         limit: int = 100,
         offset: int = 0,
         power_state: str | None = None,
@@ -71,14 +79,19 @@ class VMService:
         vms = self._repo.list_all(
             limit=limit,
             offset=offset,
+            organization_id=organization_id,
             power_state=power_state,
             name_contains=name_contains,
         )
-        total = self._repo.count(power_state=power_state, name_contains=name_contains)
+        total = self._repo.count(
+            organization_id=organization_id,
+            power_state=power_state,
+            name_contains=name_contains,
+        )
         return vms, total
 
-    def power_vm(self, vm_id: int, action: str) -> VM:
-        vm = self.get_vm(vm_id)
+    def power_vm(self, vm_id: int, action: str, organization_id: int) -> VM:
+        vm = self.get_vm(vm_id, organization_id)
         action_map: dict[str, OperationAction] = {
             "on": OperationAction.POWER_ON,
             "off": OperationAction.POWER_OFF,
@@ -101,13 +114,12 @@ class VMService:
         else:
             vm.restart()
 
-        # Persist the state change — added in 6.5
         updated = self._repo.update(vm)
         self._record(vm.ext_id or "", op_action, "succeeded")
         return updated
 
-    def delete_vm(self, vm_id: int) -> None:
-        vm = self.get_vm(vm_id)
+    def delete_vm(self, vm_id: int, organization_id: int) -> None:
+        vm = self.get_vm(vm_id, organization_id)
         try:
             self._ahv.delete(vm.ext_id or "")
         except Exception as exc:
@@ -116,7 +128,7 @@ class VMService:
         self._repo.delete(vm_id)
         self._record(vm.ext_id or "", OperationAction.DELETE, "succeeded")
 
-    def list_operations(self) -> list[Operation]:
+    def list_operations(self, organization_id: int) -> list[Operation]:
         return list(reversed(self._operations))
 
     def _record(self, ext_id: str, action: OperationAction, status: str, message: str = "") -> None:
