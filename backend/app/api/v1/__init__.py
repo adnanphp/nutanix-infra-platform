@@ -1,5 +1,12 @@
 """API v1 routes. All endpoints are mounted under /api/v1."""
 
-from app.api.v1.router import router
+from fastapi import APIRouter
+
+from app.api.v1.router import router as meta_router
+from app.api.v1.vms import router as vms_router
+
+router = APIRouter()
+router.include_router(meta_router)
+router.include_router(vms_router)
 
 __all__ = ["router"]
