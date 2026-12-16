@@ -133,6 +133,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Login to Docker Hub (for kind node image)
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+        continue-on-error: true
+
       - name: Create kind cluster
         uses: helm/kind-action@v1.10.0
         with:
@@ -283,6 +290,9 @@ jobs:
     services:
       postgres:
         image: postgres:16-alpine
+        credentials:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
         env:
           POSTGRES_USER: platform
           POSTGRES_PASSWORD: platform
@@ -336,12 +346,12 @@ jobs:
   celery-smoke:
     name: celery / broker round-trip
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend
     services:
       rabbitmq:
         image: rabbitmq:3.13-alpine
+        credentials:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
         env:
           RABBITMQ_DEFAULT_USER: platform
           RABBITMQ_DEFAULT_PASS: platform
@@ -354,6 +364,9 @@ jobs:
           --health-retries 10
       redis:
         image: redis:7-alpine
+        credentials:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
         ports:
           - 6379:6379
         options: >-
@@ -374,17 +387,20 @@ jobs:
           cache-dependency-path: backend/pyproject.toml
 
       - name: Install
+        working-directory: backend
         run: |
           python -m pip install --upgrade pip
           pip install -e ".[dev]"
 
       - name: Start Celery worker in background
+        working-directory: backend
         run: |
           celery -A app.worker.celery_app worker --loglevel=info --concurrency=1 &
           echo "worker_pid=$!" >> $GITHUB_ENV
-          sleep 5   # give worker time to register tasks
+          sleep 5
 
       - name: Enqueue ping_task and verify result
+        working-directory: backend
         run: |
           python - <<'PY'
           from app.worker.tasks import ping_task
@@ -396,12 +412,14 @@ jobs:
           PY
 
       - name: Run retry integration tests
+        working-directory: backend
         run: pytest tests/integration/test_retry_integration.py -v -m integration
         env:
           CELERY_BROKER_URL: amqp://platform:platform@localhost:5672//
           CELERY_RESULT_BACKEND: redis://localhost:6379/1
 
       - name: Run DLQ integration tests
+        working-directory: backend
         run: pytest tests/integration/test_dlq_integration.py -v -m integration
         env:
           CELERY_BROKER_URL: amqp://platform:platform@localhost:5672//
@@ -412,4 +430,5 @@ jobs:
 
       - name: Kill worker
         if: always()
+        working-directory: backend
         run: kill ${{ env.worker_pid }} || true
