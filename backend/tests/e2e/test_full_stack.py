@@ -17,8 +17,8 @@ from app.application.vm_service import VMService
 from app.domain.user import Role, User
 from app.infrastructure.db.repositories import (
     SqlOperationRepository,
-    SqlVMRepository,
 )
+from app.infrastructure.db.unit_of_work import UnitOfWork
 from app.infrastructure.integrations.fake_ahv_client import FakeAHVClient
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import sessionmaker
@@ -38,11 +38,7 @@ def client(pg_engine, seeded_org, seeded_user, fake_ahv):
     def _override_service():
         db = SessionLocal()
         try:
-            yield VMService(
-                SqlVMRepository(db),
-                fake_ahv,
-                SqlOperationRepository(db),
-            )
+            yield VMService(UnitOfWork(db), fake_ahv)
         finally:
             db.close()
 

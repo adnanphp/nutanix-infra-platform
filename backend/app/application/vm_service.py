@@ -8,7 +8,8 @@ import logging
 
 from app.application.errors import UpstreamError, VMNotFoundError
 from app.domain.operation import Operation, OperationAction
-from app.domain.ports import AHVClient, OperationRepository, VMRepository
+from app.domain.outbox import EventType, OutboxEvent
+from app.domain.ports import AHVClient, UnitOfWork
 from app.domain.vm import VM
 
 log = logging.getLogger(__name__)
@@ -17,13 +18,14 @@ log = logging.getLogger(__name__)
 class VMService:
     def __init__(
         self,
-        repository: VMRepository,
+        uow: UnitOfWork,
         ahv: AHVClient,
-        operation_repo: OperationRepository,
     ) -> None:
-        self._repo = repository
+        self._uow = uow
+        self._repo = uow.vms
+        self._ops = uow.operations
+        self._outbox = uow.outbox
         self._ahv = ahv
-        self._ops = operation_repo
 
     def create_vm(
         self,
@@ -58,8 +60,30 @@ class VMService:
             raise UpstreamError(f"AHV create failed: {exc}") from exc
 
         vm.ext_id = str(upstream["ext_id"])
-        saved = self._repo.add(vm)
-        self._record(saved.ext_id or "", OperationAction.CREATE, "succeeded", "", user_id)
+
+        # Atomic outbox write — VM + event commit together via UnitOfWork
+        saved = self._uow.vms.add_no_commit(vm)
+        self._uow.outbox.add_no_commit(
+            OutboxEvent(
+                event_type=EventType.VM_CREATED,
+                payload={
+                    "vm_id": saved.id,
+                    "ext_id": saved.ext_id,
+                    "name": saved.name,
+                    "organization_id": saved.organization_id,
+                    "user_id": user_id,
+                },
+            )
+        )
+        self._record(
+            saved.ext_id or "",
+            OperationAction.CREATE,
+            "succeeded",
+            "",
+            user_id,
+            commit=False,  # UoW commits everything together
+        )
+        self._uow.commit()
         return saved
 
     def get_vm(self, vm_id: int, organization_id: int) -> VM:
@@ -150,10 +174,14 @@ class VMService:
         status: str,
         message: str = "",
         user_id: int | None = None,
+        commit: bool = True,
     ) -> None:
         op = Operation(vm_ext_id=ext_id, action=action.value, user_id=user_id)
         if status == "succeeded":
             op.succeed(message)
         else:
             op.fail(message)
-        self._ops.add(op)
+        if commit:
+            self._ops.add(op)
+        else:
+            self._ops.add_no_commit(op)

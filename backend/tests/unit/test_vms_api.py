@@ -10,6 +10,8 @@ from app.infrastructure.db.fake_repository import FakeVMRepository
 from app.infrastructure.integrations.fake_ahv_client import FakeAHVClient
 from fastapi.testclient import TestClient
 
+from tests._fake_uow import FakeOutboxRepository, FakeUnitOfWork
+
 
 class FakeOperationRepository:
     """In-memory operation repo for API tests."""
@@ -23,6 +25,9 @@ class FakeOperationRepository:
         self._next_id += 1
         self._ops.append(op)
         return op
+
+    def add_no_commit(self, op):
+        return self.add(op)
 
     def get_by_id(self, op_id: int):
         for op in self._ops:
@@ -100,7 +105,8 @@ def _build_client(
     repo = FakeVMRepository()
     op_repo = FakeOperationRepository()
     user_repo = FakeUserRepo()
-    service = VMService(repo, FakeAHVClient(), op_repo)
+    uow = FakeUnitOfWork(repo, op_repo, FakeOutboxRepository())
+    service = VMService(uow, FakeAHVClient())
     user = _make_user(role, organization_id)
     user_repo.register(user)
 

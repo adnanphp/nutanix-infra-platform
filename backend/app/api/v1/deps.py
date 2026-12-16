@@ -9,22 +9,22 @@ from app.application.auth_service import AuthService
 from app.application.ports_auth import UserRepository
 from app.application.vm_service import VMService
 from app.domain.ports import OperationRepository
-from app.infrastructure.db.repositories import SqlOperationRepository, SqlVMRepository
+from app.infrastructure.db.repositories import SqlOperationRepository
 from app.infrastructure.db.repositories_auth import (
     SqlOrganizationRepository,
     SqlUserRepository,
 )
 from app.infrastructure.db.session import get_db
+from app.infrastructure.db.unit_of_work import UnitOfWork
 from app.infrastructure.integrations.ahv_client import HttpAHVClient
 from app.infrastructure.security.jwt_codec import PyJwtTokenCodec
 from app.infrastructure.security.password_hasher import Argon2PasswordHasher
 
 
 def get_vm_service(db: Session = Depends(get_db)) -> Generator[VMService, None, None]:
-    repo = SqlVMRepository(db)
-    op_repo = SqlOperationRepository(db)
+    uow = UnitOfWork(db)
     ahv = HttpAHVClient()
-    yield VMService(repo, ahv, op_repo)
+    yield VMService(uow, ahv)
 
 
 def get_auth_service(db: Session = Depends(get_db)) -> Generator[AuthService, None, None]:
@@ -45,7 +45,6 @@ def get_db_session(db: Session = Depends(get_db)) -> Session:
 
 def get_operation_repo(db: Session = Depends(get_db)) -> "OperationRepository":
     """DI-overridable OperationRepository — tests override this with a fake."""
-    from app.infrastructure.db.repositories import SqlOperationRepository
 
     return SqlOperationRepository(db)
 

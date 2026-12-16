@@ -15,6 +15,8 @@ from app.infrastructure.db.fake_repository import FakeVMRepository
 from app.infrastructure.integrations.fake_ahv_client import FakeAHVClient
 from fastapi.testclient import TestClient
 
+from tests._fake_uow import FakeOutboxRepository, FakeUnitOfWork
+
 pytestmark = pytest.mark.unit
 
 
@@ -28,7 +30,8 @@ class _FakeOpRepo:
 
 @pytest.fixture
 def client():
-    service = VMService(FakeVMRepository(), FakeAHVClient(), _FakeOpRepo())
+    uow = FakeUnitOfWork(FakeVMRepository(), _FakeOpRepo(), FakeOutboxRepository())
+    service = VMService(uow, FakeAHVClient())
 
     def _get_service():
         return service

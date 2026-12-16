@@ -69,6 +69,37 @@ def _seed_pending_op(op_repo, operation_id: int = 1) -> Operation:
     return saved
 
 
+def _make_uow(op_repo):
+    """Build a fake UnitOfWork wrapping the given op_repo."""
+    from unittest.mock import MagicMock
+
+    from app.infrastructure.db.fake_repository import FakeVMRepository
+
+    try:
+        from tests._fake_uow import FakeOutboxRepository
+    except ImportError:
+        # Fallback: inline fake outbox if _fake_uow doesn't exist
+        class FakeOutboxRepository:  # type: ignore[no-redef]
+            def __init__(self):
+                self._events = []
+                self._next = 1
+
+            def add(self, event):
+                event.id = self._next
+                self._next += 1
+                self._events.append(event)
+                return event
+
+            def add_no_commit(self, event):
+                return self.add(event)
+
+    uow = MagicMock()
+    uow.operations = op_repo
+    uow.vms = FakeVMRepository()
+    uow.outbox = FakeOutboxRepository()
+    return uow
+
+
 def test_retry_configuration():
     """Verify the task has the expected retry configuration."""
     assert create_vm_task.max_retries == 3
@@ -98,8 +129,7 @@ def test_upstream_error_propagates_through_run(op_repo):
     op = _seed_pending_op(op_repo)
 
     with (
-        patch("app.worker.tasks.SqlOperationRepository", return_value=op_repo),
-        patch("app.worker.tasks.SqlVMRepository"),
+        patch("app.worker.tasks.UnitOfWork", return_value=_make_uow(op_repo)),
         patch("app.worker.tasks.HttpAHVClient"),
         patch(
             "app.application.vm_service.VMService.create_vm",
@@ -115,8 +145,7 @@ def test_non_upstream_error_does_not_retry(op_repo):
     op = _seed_pending_op(op_repo)
 
     with (
-        patch("app.worker.tasks.SqlOperationRepository", return_value=op_repo),
-        patch("app.worker.tasks.SqlVMRepository"),
+        patch("app.worker.tasks.UnitOfWork", return_value=_make_uow(op_repo)),
         patch("app.worker.tasks.HttpAHVClient"),
         patch(
             "app.application.vm_service.VMService.create_vm",

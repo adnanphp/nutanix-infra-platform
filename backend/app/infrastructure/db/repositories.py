@@ -66,6 +66,14 @@ class SqlVMRepository:
         self._session.refresh(row)
         return _to_domain(row)
 
+    def add_no_commit(self, vm: VM) -> VM:
+        """Insert + flush only. Caller must commit via UnitOfWork."""
+        row = _to_orm(vm)
+        self._session.add(row)
+        self._session.flush()
+        self._session.refresh(row)
+        return _to_domain(row)
+
     def update(self, vm: VM) -> VM:
         if vm.id is None:
             raise ValueError("cannot update VM without id")
@@ -159,6 +167,24 @@ class SqlOperationRepository:
         )
         self._session.add(row)
         self._session.commit()
+        self._session.refresh(row)
+        return _operation_to_domain(row)
+
+    def add_no_commit(self, op: Operation) -> Operation:
+        """Insert + flush only. Caller must commit via UnitOfWork."""
+        row = OperationModel(
+            vm_ext_id=op.vm_ext_id,
+            action=op.action,
+            user_id=op.user_id,
+            status=op.status.value,
+            message=op.message,
+            result=op.result,
+            idempotency_key=op.idempotency_key,
+            started_at=op.started_at,
+            finished_at=op.finished_at,
+        )
+        self._session.add(row)
+        self._session.flush()
         self._session.refresh(row)
         return _operation_to_domain(row)
 

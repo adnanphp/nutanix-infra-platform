@@ -14,6 +14,10 @@ class FakeVMRepository:
         self._vms[vm.id] = vm
         return vm
 
+    def add_no_commit(self, vm: VM) -> VM:
+        """Fake — alias for add() (no real transaction)."""
+        return self.add(vm)
+
     def update(self, vm: VM) -> VM:
         if vm.id is None or vm.id not in self._vms:
             raise ValueError(f"VM {vm.id} not found")

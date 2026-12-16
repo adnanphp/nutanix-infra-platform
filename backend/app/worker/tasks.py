@@ -18,9 +18,9 @@ from app.application.vm_service import VMService
 from app.domain.operation import OperationStatus
 from app.infrastructure.db.repositories import (
     SqlOperationRepository,
-    SqlVMRepository,
 )
 from app.infrastructure.db.session import engine
+from app.infrastructure.db.unit_of_work import UnitOfWork
 from app.infrastructure.integrations.ahv_client import HttpAHVClient
 from app.worker.celery_app import celery_app
 
@@ -124,12 +124,11 @@ def create_vm_task(self: Any, operation_id: int) -> dict[str, Any]:
     """Execute a VM creation from a pending operation record."""
     db = SessionLocal()
     try:
-        op_repo = SqlOperationRepository(db)
-        vm_repo = SqlVMRepository(db)
+        uow = UnitOfWork(db)
         ahv = HttpAHVClient()
-        service = VMService(vm_repo, ahv, op_repo)
+        service = VMService(uow, ahv)
 
-        op = op_repo.get_by_id(operation_id)
+        op = uow.operations.get_by_id(operation_id)
         if op is None:
             log.error("create_vm_task: operation %s not found", operation_id)
             return {"operation_id": operation_id, "status": "not_found"}
@@ -143,7 +142,7 @@ def create_vm_task(self: Any, operation_id: int) -> dict[str, Any]:
             return {"operation_id": operation_id, "status": op.status.value}
 
         op.start()
-        op_repo.update(op)
+        uow.operations.update(op)
 
         request_data = op.result or {}
         try:
@@ -167,7 +166,7 @@ def create_vm_task(self: Any, operation_id: int) -> dict[str, Any]:
             raise
         except Exception as exc:
             op.fail(f"unexpected error: {exc}")
-            op_repo.update(op)
+            uow.operations.update(op)
             log.exception("create_vm_task unexpected failure for op %s", operation_id)
             return {"operation_id": operation_id, "status": "failed", "error": str(exc)}
 
@@ -185,7 +184,7 @@ def create_vm_task(self: Any, operation_id: int) -> dict[str, Any]:
         }
         op.vm_ext_id = vm.ext_id or ""
         op.succeed(result=vm_data)
-        op_repo.update(op)
+        uow.operations.update(op)
         log.info("create_vm_task succeeded: op=%s vm=%s", operation_id, vm.id)
         return {"operation_id": operation_id, "status": "succeeded", "vm": vm_data}
     finally:

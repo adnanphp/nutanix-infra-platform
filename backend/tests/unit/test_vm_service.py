@@ -8,6 +8,8 @@ from app.domain.vm import PowerState
 from app.infrastructure.db.fake_repository import FakeVMRepository
 from app.infrastructure.integrations.fake_ahv_client import FakeAHVClient
 
+from tests._fake_uow import FakeOutboxRepository, FakeUnitOfWork
+
 
 class FakeOperationRepository:
     def __init__(self) -> None:
@@ -19,6 +21,9 @@ class FakeOperationRepository:
         self._next_id += 1
         self._ops.append(op)
         return op
+
+    def add_no_commit(self, op):
+        return self.add(op)
 
     def get_by_id(self, op_id: int):
         for op in self._ops:
@@ -46,11 +51,12 @@ class FakeOperationRepository:
 
 @pytest.fixture
 def service():
-    return VMService(
+    uow = FakeUnitOfWork(
         FakeVMRepository(),
-        FakeAHVClient(),
         FakeOperationRepository(),
+        FakeOutboxRepository(),
     )
+    return VMService(uow, FakeAHVClient())
 
 
 def test_create_vm_persists_and_records_operation(service):

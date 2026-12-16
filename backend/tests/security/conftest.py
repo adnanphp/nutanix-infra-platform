@@ -10,6 +10,8 @@ from app.infrastructure.db.fake_repository import FakeVMRepository
 from app.infrastructure.integrations.fake_ahv_client import FakeAHVClient
 from fastapi.testclient import TestClient
 
+from tests._fake_uow import FakeOutboxRepository, FakeUnitOfWork
+
 
 class _FakeOpRepo:
     def __init__(self) -> None:
@@ -21,6 +23,9 @@ class _FakeOpRepo:
         self._next += 1
         self._ops.append(op)
         return op
+
+    def add_no_commit(self, op):
+        return self.add(op)
 
     def get_by_id(self, op_id: int):
         for op in self._ops:
@@ -89,7 +94,8 @@ def app_with_auth_override():
     repo = FakeVMRepository()
     op_repo = _FakeOpRepo()
     user_repo = _FakeUserRepo()
-    service = VMService(repo, FakeAHVClient(), op_repo)
+    uow = FakeUnitOfWork(repo, op_repo, FakeOutboxRepository())
+    service = VMService(uow, FakeAHVClient())
 
     def _get_service():
         return service
