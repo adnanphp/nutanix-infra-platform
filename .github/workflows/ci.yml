@@ -315,8 +315,6 @@ jobs:
       # cleanup sidecar) is redundant here. Disabling it avoids the
       # anonymous pull of testcontainers/ryuk, which hits Docker Hub's
       # 429 rate limit on shared runner IPs.
-      TESTCONTAINERS_RYUK_DISABLED: "true"
-    steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
