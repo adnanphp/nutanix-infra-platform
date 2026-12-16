@@ -83,3 +83,51 @@ Session	Focus
 8.7	Circuit breakers
 8.8	Saga pattern — multi-step VM provision
 8.9	Docs + ADR-005 + demo
+
+## Dead-letter queue (Phase 8.4b)
+
+When a task exhausts `max_retries`, `CreateVMTask.on_failure` publishes
+a structured payload to the `dead_letter` queue.
+
+### Queue configuration
+
+```python
+# app/worker/celery_app.py
+dlq_exchange = Exchange("dlq", type="direct")
+celery_app.conf.task_queues = (
+    Queue("celery", routing_key="celery"),
+    Queue("dead_letter", dlq_exchange, routing_key="dead_letter"),
+)
+Dead-letter payload
+json
+{
+  "task": "worker.create_vm",
+  "operation_id": 42,
+  "task_id": "abc-123",
+  "error_type": "UpstreamError",
+  "error": "AHV create failed: connection refused",
+  "args": [42],
+  "kwargs": {},
+  "failed_at": "2026-12-16T17:30:00+00:00"
+}
+Inspecting the DLQ
+RabbitMQ management UI: http://localhost:15672/#/queues → dead_letter
+
+Management API:
+
+bash
+curl -u platform:platform http://localhost:15672/api/queues/%2f/dead_letter
+From the Celery worker logs:
+Look for lines like DEAD LETTER: {'task': 'worker.create_vm', ...}
+
+Re-processing dead letters
+The DLQ is not auto-reprocessed — it's a manual recovery queue.
+Operators:
+
+Inspect the failed message
+
+Fix the underlying cause (e.g., AHV is back up)
+
+Manually re-enqueue the task (using the payload's operation_id to look up the original operation)
+
+Future extension: a POST /api/v1/operations/{id}/retry endpoint that re-enqueues a FAILED operation.

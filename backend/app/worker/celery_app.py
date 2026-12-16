@@ -3,13 +3,19 @@
 Broker: RabbitMQ (durable message queue).
 Result backend: Redis (fast result retrieval).
 
-Both are configured via environment variables so tests can point at
-testcontainers and production can point at managed services.
+Queues:
+  - celery: main task queue (create_vm, ping, ...)
+  - dead_letter: permanently-failed tasks for operator inspection
+
+Dead-letter routing is handled explicitly in CreateVMTask.on_failure —
+not via RabbitMQ's native x-dead-letter-exchange (which Celery doesn't
+use for retry exhaustion).
 """
 
 import os
 
 from celery import Celery
+from kombu import Exchange, Queue  # type: ignore[attr-defined]
 
 # Default to localhost for dev; Docker Compose overrides via env
 BROKER_URL = os.environ.get("CELERY_BROKER_URL", "amqp://platform:platform@localhost:5672//")
@@ -21,8 +27,11 @@ celery_app = Celery(
     backend=RESULT_BACKEND,
 )
 
+# Exchange for the dead-letter queue
+dlq_exchange = Exchange("dlq", type="direct")  # type: ignore[no-untyped-call]
+
 celery_app.conf.update(
-    # Serialization — JSON only, never pickle (security + cross-language compat)
+    # Serialization — JSON only, never pickle
     task_serializer="json",
     result_serializer="json",
     accept_content=["json"],
@@ -30,14 +39,21 @@ celery_app.conf.update(
     timezone="UTC",
     enable_utc=True,
     # Worker behavior
-    worker_prefetch_multiplier=1,  # fair dispatch — don't hoard messages
-    task_acks_late=True,  # ack after task completes (not on receipt)
+    worker_prefetch_multiplier=1,  # fair dispatch
+    task_acks_late=True,  # ack after task completes
     task_reject_on_worker_lost=False,
-    # Timeouts (generous for real VM operations; tighten per-task if needed)
+    # Timeouts
     task_time_limit=300,
     task_soft_time_limit=270,
-    # Result expiry — clean up Redis after 24h
+    # Result expiry
     result_expires=24 * 3600,
-    # Task discovery — import tasks module so workers register them
+    # Task discovery
     imports=["app.worker.tasks"],
+    # Queues: main + dead letter
+    task_queues=(
+        Queue("celery", routing_key="celery"),  # type: ignore[no-untyped-call]
+        Queue("dead_letter", dlq_exchange, routing_key="dead_letter"),  # type: ignore[no-untyped-call]
+    ),
+    # Default queue for new tasks
+    task_default_queue="celery",
 )

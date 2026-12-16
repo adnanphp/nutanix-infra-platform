@@ -3,9 +3,11 @@
 Session 8.1: ping_task — proves the broker → worker → backend round-trip.
 Session 8.2: create_vm_task — runs VM creation as a background job.
 Session 8.4a: retry + exponential backoff on transient upstream failures.
+Session 8.4b: dead-letter queue for permanently-failed tasks.
 """
 
 import logging
+from datetime import UTC, datetime
 from typing import Any
 
 from celery import Task
@@ -34,9 +36,24 @@ def ping_task(message: str = "pong") -> dict[str, str]:
     return {"echo": message, "worker": "ok"}
 
 
+@celery_app.task(name="worker.dead_letter")  # type: ignore[misc]
+def dead_letter_task(payload: dict[str, Any]) -> dict[str, Any]:
+    """Handle a permanently-failed task — log it for inspection.
+
+    In production this might: write to a failures table, send an alert,
+    create a ticket. For now: log the payload so it's visible in worker logs.
+
+    Operators can inspect the dead_letter queue via:
+      - RabbitMQ management UI: http://localhost:15672/#/queues
+      - Or call the management API: GET /api/queues/%2f/dead_letter
+    """
+    log.error("DEAD LETTER: %s", payload)
+    return {"received": True, "task": payload.get("task")}
+
+
 class CreateVMTask(Task):  # type: ignore[misc,no-any-unimported]
     """Celery task with custom on_failure — transitions op to FAILED
-    after max_retries is exhausted.
+    and publishes to the dead-letter queue after max_retries.
     """
 
     def on_failure(
@@ -58,17 +75,39 @@ class CreateVMTask(Task):  # type: ignore[misc,no-any-unimported]
             exc,
         )
 
+        # 1. Transition the operation to FAILED (audit trail)
         db = SessionLocal()
         try:
             op_repo = SqlOperationRepository(db)
             op = op_repo.get_by_id(operation_id)
-            if op is None:
-                return
-            if op.status == OperationStatus.RUNNING:
+            if op is not None and op.status == OperationStatus.RUNNING:
                 op.fail(f"max retries ({self.max_retries}) exceeded: {exc}")
                 op_repo.update(op)
         finally:
             db.close()
+
+        # 2. Publish to the dead-letter queue for operator inspection
+        try:
+            celery_app.send_task(
+                "worker.dead_letter",
+                args=[
+                    {
+                        "task": "worker.create_vm",
+                        "operation_id": operation_id,
+                        "task_id": task_id,
+                        "error_type": type(exc).__name__,
+                        "error": str(exc),
+                        "args": list(args),
+                        "kwargs": kwargs,
+                        "failed_at": datetime.now(UTC).isoformat(),
+                    }
+                ],
+                queue="dead_letter",
+                routing_key="dead_letter",
+            )
+            log.info("published dead letter for op %s", operation_id)
+        except Exception as dlq_exc:
+            log.exception("failed to publish dead letter: %s", dlq_exc)
 
 
 @celery_app.task(  # type: ignore[misc]
@@ -77,23 +116,12 @@ class CreateVMTask(Task):  # type: ignore[misc,no-any-unimported]
     name="worker.create_vm",
     max_retries=3,
     autoretry_for=(UpstreamError,),
-    retry_backoff=True,  # exponential: 1s, 2s, 4s
-    retry_backoff_max=60,  # cap at 60s
-    retry_jitter=True,  # randomize to prevent thundering herd
+    retry_backoff=True,
+    retry_backoff_max=60,
+    retry_jitter=True,
 )
 def create_vm_task(self: Any, operation_id: int) -> dict[str, Any]:
-    """Execute a VM creation from a pending operation record.
-
-    Retries on UpstreamError (AHV transient failures) with exponential
-    backoff. Non-upstream errors fail immediately — they're likely code
-    bugs that a retry won't fix.
-
-    Operation state transitions:
-      PENDING → RUNNING (first attempt, committed)
-      RUNNING stays through retries
-      SUCCEEDED on success (with VM data in result)
-      FAILED after max_retries exhausted (on_failure handler writes it)
-    """
+    """Execute a VM creation from a pending operation record."""
     db = SessionLocal()
     try:
         op_repo = SqlOperationRepository(db)
@@ -114,7 +142,6 @@ def create_vm_task(self: Any, operation_id: int) -> dict[str, Any]:
             )
             return {"operation_id": operation_id, "status": op.status.value}
 
-        # Transition to RUNNING (idempotent across retries)
         op.start()
         op_repo.update(op)
 
@@ -130,7 +157,6 @@ def create_vm_task(self: Any, operation_id: int) -> dict[str, Any]:
                 num_cores_per_socket=request_data.get("num_cores_per_socket", 1),
             )
         except UpstreamError as exc:
-            # autoretry_for catches this → schedules retry with backoff
             log.warning(
                 "create_vm_task upstream failure for op %s (retry %s/%s): %s",
                 operation_id,
@@ -140,13 +166,11 @@ def create_vm_task(self: Any, operation_id: int) -> dict[str, Any]:
             )
             raise
         except Exception as exc:
-            # Non-upstream error — fail immediately (likely code bug)
             op.fail(f"unexpected error: {exc}")
             op_repo.update(op)
             log.exception("create_vm_task unexpected failure for op %s", operation_id)
             return {"operation_id": operation_id, "status": "failed", "error": str(exc)}
 
-        # Success
         vm_data = {
             "id": vm.id,
             "ext_id": vm.ext_id,
