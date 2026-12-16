@@ -43,6 +43,12 @@ class _FakeOpRepo:
                 return op
         raise ValueError(f"operation {op.id} not found")
 
+    def get_by_idempotency_key(self, user_id: int, idempotency_key: str):
+        for op in self._ops:
+            if op.user_id == user_id and op.idempotency_key == idempotency_key:
+                return op
+        return None
+
     def list_for_vm(self, vm_ext_id: str, limit: int = 50):
         return []
 

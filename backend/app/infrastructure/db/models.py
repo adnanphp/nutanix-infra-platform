@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import JSON, DateTime, ForeignKey, Integer, String, func
+from sqlalchemy import JSON, DateTime, ForeignKey, Integer, String, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.infrastructure.db.base import Base
@@ -60,6 +60,11 @@ class VMModel(Base):
 
 class OperationModel(Base):
     __tablename__ = "operations"
+    __table_args__ = (
+        UniqueConstraint(
+            "user_id", "idempotency_key", name="uq_operations_user_id_idempotency_key"
+        ),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # vm_ext_id is a snapshot reference — not a FK. Audit records must
@@ -75,5 +80,9 @@ class OperationModel(Base):
     status: Mapped[str] = mapped_column(String(16), default="pending", index=True)
     message: Mapped[str] = mapped_column(String(512), default="")
     result: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    # idempotency_key: client-supplied deduplication key. Same key
+    # + same org = same operation (even under concurrent requests).
+    # Nullable — not all operations use idempotency.
+    idempotency_key: Mapped[str | None] = mapped_column(String(128), nullable=True, index=True)
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

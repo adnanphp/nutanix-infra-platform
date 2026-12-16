@@ -36,6 +36,7 @@ class Operation:
     status: OperationStatus = OperationStatus.PENDING
     message: str = ""
     result: dict[str, Any] | None = None
+    idempotency_key: str | None = None
     id: int | None = None
     started_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     finished_at: datetime | None = None

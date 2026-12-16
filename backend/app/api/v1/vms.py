@@ -11,7 +11,7 @@ Role matrix:
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
 
 from app.api.v1.auth_deps import get_current_user, require_role
 from app.api.v1.deps import get_vm_service
@@ -65,6 +65,7 @@ _FORBIDDEN: dict[int | str, dict[str, Any]] = {
 )
 def create_vm(
     payload: VMCreateRequest,
+    x_idempotency_key: str | None = Header(None, alias="X-Idempotency-Key"),
     service: VMService = Depends(get_vm_service),
     user: User = Depends(require_role(Role.ADMIN, Role.OPERATOR)),
 ) -> AcceptedResponse:
@@ -85,8 +86,22 @@ def create_vm(
         VM_OPERATIONS_TOTAL.labels(action="create", status="validation_error").inc()
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
-    # Write the pending Operation row with the request payload in `result`
+    # Idempotency: if the caller sent X-Idempotency-Key, return the
+    # existing operation handle without creating a new one.
     op_repo = service._ops
+    if x_idempotency_key:
+        # user.id is None only for unsaved users — authenticated users always have one
+        assert user.id is not None
+        existing = op_repo.get_by_idempotency_key(user.id, x_idempotency_key)
+        if existing is not None:
+            assert existing.id is not None
+            return AcceptedResponse(
+                operation_id=existing.id,
+                status=existing.status.value,
+                status_url=f"/api/v1/operations/{existing.id}",
+            )
+
+    # Write the pending Operation row with the request payload in `result`
     op = Operation(
         vm_ext_id="",
         action=OperationAction.CREATE.value,
@@ -101,6 +116,7 @@ def create_vm(
             "num_sockets": payload.num_sockets,
             "num_cores_per_socket": payload.num_cores_per_socket,
         },
+        idempotency_key=x_idempotency_key,
     )
     saved = op_repo.add(op)
     assert saved.id is not None

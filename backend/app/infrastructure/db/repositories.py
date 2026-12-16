@@ -47,6 +47,7 @@ def _operation_to_domain(row: OperationModel) -> Operation:
         status=OperationStatus(row.status),
         message=row.message,
         result=row.result,
+        idempotency_key=row.idempotency_key,
         started_at=row.started_at,
         finished_at=row.finished_at,
     )
@@ -152,6 +153,7 @@ class SqlOperationRepository:
             status=op.status.value,
             message=op.message,
             result=op.result,
+            idempotency_key=op.idempotency_key,
             started_at=op.started_at,
             finished_at=op.finished_at,
         )
@@ -181,6 +183,20 @@ class SqlOperationRepository:
         self._session.commit()
         self._session.refresh(row)
         return _operation_to_domain(row)
+
+    def get_by_idempotency_key(self, user_id: int, idempotency_key: str) -> Operation | None:
+        """Find an existing operation by (user_id, idempotency_key).
+
+        Returns the operation if one exists for this user + key, else None.
+        Used to deduplicate retried requests with the same idempotency key.
+        """
+        row = self._session.execute(
+            select(OperationModel).where(
+                OperationModel.user_id == user_id,
+                OperationModel.idempotency_key == idempotency_key,
+            )
+        ).scalar_one_or_none()
+        return _operation_to_domain(row) if row else None
 
     def list_for_vm(self, vm_ext_id: str, limit: int = 50) -> list[Operation]:
         rows = (
