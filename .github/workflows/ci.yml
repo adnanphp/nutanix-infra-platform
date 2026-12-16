@@ -169,6 +169,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Clear stale Docker credentials
+        run: |
+          # Clear any cached Docker Hub auth that might be rejecting
+          # anonymous pulls of public images (e.g. pgsty/silo).
+          rm -rf ~/.docker/config.json
+          docker logout || true
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -357,6 +364,21 @@ jobs:
           assert value == {"echo": "hello-from-ci", "worker": "ok"}, value
           print("round-trip OK:", value)
           PY
+
+      - name: Run retry integration tests
+        run: pytest tests/integration/test_retry_integration.py -v -m integration
+        env:
+          CELERY_BROKER_URL: amqp://platform:platform@localhost:5672//
+          CELERY_RESULT_BACKEND: redis://localhost:6379/1
+
+      - name: Run DLQ integration tests
+        run: pytest tests/integration/test_dlq_integration.py -v -m integration
+        env:
+          CELERY_BROKER_URL: amqp://platform:platform@localhost:5672//
+          CELERY_RESULT_BACKEND: redis://localhost:6379/1
+          RABBITMQ_MGMT_URL: http://localhost:15672
+          RABBITMQ_USER: platform
+          RABBITMQ_PASS: platform
 
       - name: Kill worker
         if: always()
