@@ -11,6 +11,24 @@ from app.infrastructure.integrations.fake_ahv_client import FakeAHVClient
 from fastapi.testclient import TestClient
 
 
+class FakeOperationRepository:
+    """In-memory operation repo for API tests."""
+
+    def __init__(self) -> None:
+        self._ops: list = []
+        self._next_id = 1
+
+    def add(self, op):
+        op.id = self._next_id
+        self._next_id += 1
+        self._ops.append(op)
+        return op
+
+    def list_for_vm(self, vm_ext_id: str, limit: int = 50):
+        matching = [o for o in self._ops if o.vm_ext_id == vm_ext_id]
+        return list(reversed(matching))[:limit]
+
+
 def _make_user(role: Role, organization_id: int = 1) -> User:
     return User(
         id=1,
@@ -27,7 +45,7 @@ def _build_client(
 ) -> tuple[TestClient, VMService, FakeVMRepository]:
     """Build a TestClient with auth overridden to a user of the given role."""
     repo = FakeVMRepository()
-    service = VMService(repo, FakeAHVClient())
+    service = VMService(repo, FakeAHVClient(), FakeOperationRepository())
     user = _make_user(role, organization_id)
 
     def override_service():
@@ -126,7 +144,10 @@ def test_operations_endpoint(admin_client):
     created = client.post("/api/v1/vms", json={"name": "op-test", "cluster_ext_id": "c1"}).json()
     r = client.get(f"/api/v1/vms/{created['id']}/operations")
     assert r.status_code == 200
-    assert r.json()["total"] >= 1
+    body = r.json()
+    assert body["total"] >= 1
+    op = body["data"][0]
+    assert op["user_id"] == 1
 
 
 def test_error_envelope_for_404(admin_client):
@@ -164,7 +185,6 @@ def test_viewer_cannot_create(viewer_client):
 
 def test_viewer_cannot_power(viewer_client):
     client, _service, repo = viewer_client
-    # Seed a VM directly via repo (bypass API since viewer can't create)
     from app.domain.vm import VM
 
     vm = repo.add(VM(name="seeded", cluster_ext_id="c1", organization_id=1))
@@ -196,12 +216,10 @@ def test_operator_can_create(operator_client):
 def test_cross_org_get_returns_404(admin_client):
     """User in org 2 tries to access VM belonging to org 1 → 404 (no leak)."""
     client, _service, repo = admin_client
-    # Seed VM in org 1 directly
     from app.domain.vm import VM
 
     vm = repo.add(VM(name="org1-vm", cluster_ext_id="c1", organization_id=1))
 
-    # Now switch the current user to org 2
     def override_user_org2():
         return _make_user(Role.ADMIN, organization_id=2)
 

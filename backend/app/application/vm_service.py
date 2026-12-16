@@ -1,31 +1,36 @@
-"""VMService — the use-case layer.
+"""VMService — the use-case layer. All operations are organization-scoped
+and audit-attributed (user_id recorded on every operation).
 
-All operations are organization-scoped. A user can only see and mutate
-VMs belonging to their own organization. Cross-org access returns
-VMNotFoundError (404) rather than 403, to avoid leaking existence.
+Operations are persisted via an OperationRepository — no more in-memory list.
 """
 
 import logging
 
 from app.application.errors import UpstreamError, VMNotFoundError
 from app.domain.operation import Operation, OperationAction
-from app.domain.ports import AHVClient, VMRepository
+from app.domain.ports import AHVClient, OperationRepository, VMRepository
 from app.domain.vm import VM
 
 log = logging.getLogger(__name__)
 
 
 class VMService:
-    def __init__(self, repository: VMRepository, ahv: AHVClient) -> None:
+    def __init__(
+        self,
+        repository: VMRepository,
+        ahv: AHVClient,
+        operation_repo: OperationRepository,
+    ) -> None:
         self._repo = repository
         self._ahv = ahv
-        self._operations: list[Operation] = []
+        self._ops = operation_repo
 
     def create_vm(
         self,
         name: str,
         cluster_ext_id: str,
         organization_id: int,
+        user_id: int | None = None,
         memory_size_mib: int = 1024,
         num_sockets: int = 1,
         num_cores_per_socket: int = 1,
@@ -49,20 +54,15 @@ class VMService:
                 }
             )
         except Exception as exc:
-            self._record("", OperationAction.CREATE, "failed", str(exc))
+            self._record("", OperationAction.CREATE, "failed", str(exc), user_id)
             raise UpstreamError(f"AHV create failed: {exc}") from exc
 
         vm.ext_id = str(upstream["ext_id"])
         saved = self._repo.add(vm)
-        self._record(saved.ext_id or "", OperationAction.CREATE, "succeeded")
+        self._record(saved.ext_id or "", OperationAction.CREATE, "succeeded", "", user_id)
         return saved
 
     def get_vm(self, vm_id: int, organization_id: int) -> VM:
-        """Fetch a VM by ID — returns VMNotFoundError if missing OR not in caller's org.
-
-        Returning 404 (not 403) for cross-org access avoids leaking whether
-        a VM with that ID exists in another org.
-        """
         vm = self._repo.get_by_id(vm_id)
         if not vm or vm.organization_id != organization_id:
             raise VMNotFoundError(vm_id)
@@ -90,7 +90,13 @@ class VMService:
         )
         return vms, total
 
-    def power_vm(self, vm_id: int, action: str, organization_id: int) -> VM:
+    def power_vm(
+        self,
+        vm_id: int,
+        action: str,
+        organization_id: int,
+        user_id: int | None = None,
+    ) -> VM:
         vm = self.get_vm(vm_id, organization_id)
         action_map: dict[str, OperationAction] = {
             "on": OperationAction.POWER_ON,
@@ -104,7 +110,7 @@ class VMService:
         try:
             self._ahv.power(vm.ext_id or "", action)
         except Exception as exc:
-            self._record(vm.ext_id or "", op_action, "failed", str(exc))
+            self._record(vm.ext_id or "", op_action, "failed", str(exc), user_id)
             raise UpstreamError(f"AHV power {action} failed: {exc}") from exc
 
         if action == "on":
@@ -115,26 +121,39 @@ class VMService:
             vm.restart()
 
         updated = self._repo.update(vm)
-        self._record(vm.ext_id or "", op_action, "succeeded")
+        self._record(vm.ext_id or "", op_action, "succeeded", "", user_id)
         return updated
 
-    def delete_vm(self, vm_id: int, organization_id: int) -> None:
+    def delete_vm(
+        self,
+        vm_id: int,
+        organization_id: int,
+        user_id: int | None = None,
+    ) -> None:
         vm = self.get_vm(vm_id, organization_id)
         try:
             self._ahv.delete(vm.ext_id or "")
         except Exception as exc:
-            self._record(vm.ext_id or "", OperationAction.DELETE, "failed", str(exc))
+            self._record(vm.ext_id or "", OperationAction.DELETE, "failed", str(exc), user_id)
             raise UpstreamError(f"AHV delete failed: {exc}") from exc
         self._repo.delete(vm_id)
-        self._record(vm.ext_id or "", OperationAction.DELETE, "succeeded")
+        self._record(vm.ext_id or "", OperationAction.DELETE, "succeeded", "", user_id)
 
-    def list_operations(self, organization_id: int) -> list[Operation]:
-        return list(reversed(self._operations))
+    def list_operations(self, vm_ext_id: str) -> list[Operation]:
+        """Return operations for a VM, newest first (from the repository)."""
+        return self._ops.list_for_vm(vm_ext_id)
 
-    def _record(self, ext_id: str, action: OperationAction, status: str, message: str = "") -> None:
-        op = Operation(vm_ext_id=ext_id, action=action.value)
+    def _record(
+        self,
+        ext_id: str,
+        action: OperationAction,
+        status: str,
+        message: str = "",
+        user_id: int | None = None,
+    ) -> None:
+        op = Operation(vm_ext_id=ext_id, action=action.value, user_id=user_id)
         if status == "succeeded":
             op.succeed(message)
         else:
             op.fail(message)
-        self._operations.append(op)
+        self._ops.add(op)

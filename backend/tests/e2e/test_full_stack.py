@@ -1,4 +1,8 @@
-"""End-to-end test — real FastAPI app, real PostgreSQL, fake AHV upstream."""
+"""End-to-end test — real FastAPI app, real PostgreSQL, fake AHV upstream.
+
+The auth user and organization are seeded in the DB so FK constraints
+(vms.organization_id, operations.user_id) are satisfied on real inserts.
+"""
 
 import pytest
 from app.api.main import app
@@ -6,7 +10,10 @@ from app.api.v1.auth_deps import get_current_user
 from app.api.v1.deps import get_vm_service
 from app.application.vm_service import VMService
 from app.domain.user import Role, User
-from app.infrastructure.db.repositories import SqlVMRepository
+from app.infrastructure.db.repositories import (
+    SqlOperationRepository,
+    SqlVMRepository,
+)
 from app.infrastructure.integrations.fake_ahv_client import FakeAHVClient
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import sessionmaker
@@ -20,23 +27,28 @@ def fake_ahv() -> FakeAHVClient:
 
 
 @pytest.fixture
-def client(pg_engine, seeded_org, fake_ahv):
+def client(pg_engine, seeded_org, seeded_user, fake_ahv):
     SessionLocal = sessionmaker(bind=pg_engine, autoflush=False, autocommit=False)
 
     def _override_service():
         db = SessionLocal()
         try:
-            yield VMService(SqlVMRepository(db), fake_ahv)
+            yield VMService(
+                SqlVMRepository(db),
+                fake_ahv,
+                SqlOperationRepository(db),
+            )
         finally:
             db.close()
 
     def _override_user():
         return User(
-            id=1,
-            email="e2e@acme.com",
-            password_hash="x",
+            id=seeded_user,
+            email="seeded@test.local",
+            password_hash="not-a-real-hash",
             organization_id=seeded_org,
             role=Role.ADMIN,
+            full_name="Seeded User",
         )
 
     app.dependency_overrides[get_vm_service] = _override_service

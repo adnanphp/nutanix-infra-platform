@@ -74,3 +74,37 @@ def seeded_org(pg_engine):
         return org.id
     finally:
         session.close()
+
+
+@pytest.fixture
+def seeded_user(pg_engine, seeded_org):
+    """Seed a real user row in the DB and return its id.
+
+    Needed for operations.user_id FK — tests that create VMs via VMService
+    also create an operation, and that operation's user_id must reference
+    an actual user row.
+    """
+    from app.domain.user import Role, User
+    from app.infrastructure.db.repositories_auth import SqlUserRepository
+
+    SessionLocal = sessionmaker(bind=pg_engine, autoflush=False, autocommit=False)
+    session: Session = SessionLocal()
+    try:
+        repo = SqlUserRepository(session)
+        # Idempotent — if a user with this email exists, reuse
+        existing = repo.get_by_email("seeded@test.local")
+        if existing is not None and existing.id is not None:
+            return existing.id
+        user = repo.add(
+            User(
+                email="seeded@test.local",
+                password_hash="not-a-real-hash",
+                organization_id=seeded_org,
+                role=Role.ADMIN,
+                full_name="Seeded User",
+            )
+        )
+        assert user.id is not None
+        return user.id
+    finally:
+        session.close()

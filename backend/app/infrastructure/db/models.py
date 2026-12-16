@@ -54,9 +54,6 @@ class VMModel(Base):
     )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
-    operations: Mapped[list["OperationModel"]] = relationship(
-        back_populates="vm", cascade="all, delete-orphan"
-    )
     organization: Mapped[OrganizationModel] = relationship(back_populates="vms")
 
 
@@ -64,13 +61,17 @@ class OperationModel(Base):
     __tablename__ = "operations"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    vm_ext_id: Mapped[str] = mapped_column(
-        String(64), ForeignKey("vms.ext_id", ondelete="CASCADE"), index=True
+    # vm_ext_id is a snapshot reference — not a FK. Audit records must
+    # outlive the resource they describe (deleted VMs keep their delete
+    # operation in the log). See ADR-005.
+    vm_ext_id: Mapped[str] = mapped_column(String(64), index=True)
+    # user_id: who performed the operation. Nullable for system-initiated
+    # actions. ON DELETE SET NULL so deleting a user retains the audit record.
+    user_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
     )
     action: Mapped[str] = mapped_column(String(32))
     status: Mapped[str] = mapped_column(String(16), default="pending", index=True)
     message: Mapped[str] = mapped_column(String(512), default="")
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-
-    vm: Mapped[VMModel] = relationship(back_populates="operations")

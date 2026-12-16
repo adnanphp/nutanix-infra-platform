@@ -5,6 +5,7 @@ Concrete implementations live in app/infrastructure/.
 
 from typing import Protocol
 
+from app.domain.operation import Operation
 from app.domain.vm import VM
 
 
@@ -38,3 +39,10 @@ class AHVClient(Protocol):
     def create_vm(self, payload: dict[str, object]) -> dict[str, object]: ...
     def power(self, ext_id: str, action: str) -> dict[str, object]: ...
     def delete(self, ext_id: str) -> None: ...
+
+
+class OperationRepository(Protocol):
+    """Persistence for Operation entities."""
+
+    def add(self, op: Operation) -> Operation: ...
+    def list_for_vm(self, vm_ext_id: str, limit: int = 50) -> list[Operation]: ...

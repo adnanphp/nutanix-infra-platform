@@ -43,6 +43,7 @@ def _operation_to_domain(row: OperationModel) -> Operation:
         id=row.id,
         vm_ext_id=row.vm_ext_id,
         action=row.action,
+        user_id=row.user_id,
         status=OperationStatus(row.status),
         message=row.message,
         started_at=row.started_at,
@@ -146,6 +147,7 @@ class SqlOperationRepository:
         row = OperationModel(
             vm_ext_id=op.vm_ext_id,
             action=op.action,
+            user_id=op.user_id,
             status=op.status.value,
             message=op.message,
             started_at=op.started_at,

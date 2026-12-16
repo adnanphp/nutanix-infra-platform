@@ -9,9 +9,29 @@ from app.infrastructure.db.fake_repository import FakeVMRepository
 from app.infrastructure.integrations.fake_ahv_client import FakeAHVClient
 
 
+class FakeOperationRepository:
+    def __init__(self) -> None:
+        self._ops: list = []
+        self._next_id = 1
+
+    def add(self, op):
+        op.id = self._next_id
+        self._next_id += 1
+        self._ops.append(op)
+        return op
+
+    def list_for_vm(self, vm_ext_id: str, limit: int = 50):
+        matching = [o for o in self._ops if o.vm_ext_id == vm_ext_id]
+        return list(reversed(matching))[:limit]
+
+
 @pytest.fixture
 def service():
-    return VMService(FakeVMRepository(), FakeAHVClient())
+    return VMService(
+        FakeVMRepository(),
+        FakeAHVClient(),
+        FakeOperationRepository(),
+    )
 
 
 def test_create_vm_persists_and_records_operation(service):
@@ -21,7 +41,7 @@ def test_create_vm_persists_and_records_operation(service):
     assert vm.name == "web-01"
     assert vm.power_state == PowerState.OFF
 
-    ops = service.list_operations(organization_id=1)
+    ops = service.list_operations(vm.ext_id or "")
     assert len(ops) == 1
     assert ops[0].action == OperationAction.CREATE.value
     assert ops[0].status.value == "succeeded"
@@ -31,7 +51,8 @@ def test_create_vm_records_failure_when_upstream_fails(service):
     service._ahv.fail_create = True  # type: ignore[attr-defined]
     with pytest.raises(UpstreamError):
         service.create_vm("fail-vm", "cluster-1", organization_id=1)
-    ops = service.list_operations(organization_id=1)
+    # The failed operation has vm_ext_id="" since no VM was created
+    ops = service.list_operations("")
     assert len(ops) == 1
     assert ops[0].status.value == "failed"
     assert "create failed" in ops[0].message
@@ -55,7 +76,7 @@ def test_power_vm_on_updates_state_and_records_operation(service):
     vm = service.create_vm("web", "c1", organization_id=1)
     updated = service.power_vm(vm.id, "on", organization_id=1)  # type: ignore[arg-type]
     assert updated.power_state == PowerState.ON
-    ops = service.list_operations(organization_id=1)
+    ops = service.list_operations(vm.ext_id or "")
     # first op = create, second op = power:on (list_operations reverses)
     assert ops[0].action == OperationAction.POWER_ON.value
 
@@ -71,7 +92,7 @@ def test_power_vm_records_failure_when_upstream_fails(service):
     service._ahv.fail_power = True  # type: ignore[attr-defined]
     with pytest.raises(UpstreamError):
         service.power_vm(vm.id, "on", organization_id=1)  # type: ignore[arg-type]
-    ops = service.list_operations(organization_id=1)
+    ops = service.list_operations(vm.ext_id or "")
     assert ops[0].status.value == "failed"
 
 
@@ -80,7 +101,7 @@ def test_delete_vm_removes_and_records_operation(service):
     service.delete_vm(vm.id, organization_id=1)  # type: ignore[arg-type]
     with pytest.raises(VMNotFoundError):
         service.get_vm(vm.id, organization_id=1)  # type: ignore[arg-type]
-    ops = service.list_operations(organization_id=1)
+    ops = service.list_operations(vm.ext_id or "")
     assert ops[0].action == OperationAction.DELETE.value
 
 
@@ -89,3 +110,24 @@ def test_create_vm_validates_domain_rules(service):
         service.create_vm("bad", "c1", organization_id=1, memory_size_mib=100)
     with pytest.raises(ValueError, match="name"):
         service.create_vm("", "c1", organization_id=1)
+
+
+def test_create_vm_records_user_id(service):
+    vm = service.create_vm("attributed", "c1", organization_id=1, user_id=42)
+    ops = service.list_operations(vm.ext_id or "")
+    assert ops[0].user_id == 42
+
+
+def test_power_vm_records_user_id(service):
+    vm = service.create_vm("p", "c1", organization_id=1, user_id=1)
+    service.power_vm(vm.id, "on", organization_id=1, user_id=99)  # type: ignore[arg-type]
+    ops = service.list_operations(vm.ext_id or "")
+    # newest op is power:on
+    assert ops[0].user_id == 99
+
+
+def test_delete_vm_records_user_id(service):
+    vm = service.create_vm("d", "c1", organization_id=1, user_id=1)
+    service.delete_vm(vm.id, organization_id=1, user_id=77)  # type: ignore[arg-type]
+    ops = service.list_operations(vm.ext_id or "")
+    assert ops[0].user_id == 77

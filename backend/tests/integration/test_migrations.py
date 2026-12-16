@@ -41,14 +41,6 @@ def test_vms_table_schema(pg_engine):
     ), "ext_id should have a unique index"
 
 
-def test_operations_table_has_fk_to_vms(pg_engine):
-    inspector = inspect(pg_engine)
-    fks = inspector.get_foreign_keys("operations")
-    assert any(
-        fk["referred_table"] == "vms" and "vm_ext_id" in fk["constrained_columns"] for fk in fks
-    ), f"operations should FK to vms; got {fks}"
-
-
 def test_metadata_matches_migrations(pg_engine):
     """Ensure ORM models and migrated schema are consistent."""
     inspector = inspect(pg_engine)
@@ -56,3 +48,33 @@ def test_metadata_matches_migrations(pg_engine):
     model_tables = set(Base.metadata.tables.keys())
     missing = model_tables - db_tables
     assert not missing, f"ORM models have no matching DB tables: {missing}"
+
+
+def test_operations_table_schema(pg_engine):
+    """Verify operations has all expected columns including user_id."""
+    inspector = inspect(pg_engine)
+    cols = {c["name"]: c for c in inspector.get_columns("operations")}
+
+    for required in (
+        "id",
+        "vm_ext_id",
+        "user_id",
+        "action",
+        "status",
+        "message",
+        "started_at",
+        "finished_at",
+    ):
+        assert required in cols, f"operations missing column: {required}"
+
+    # user_id must be nullable (system-initiated ops have no user)
+    assert cols["user_id"]["nullable"] is True
+
+
+def test_operations_table_has_user_id_fk(pg_engine):
+    """user_id FK to users.id (nullable, SET NULL on user delete)."""
+    inspector = inspect(pg_engine)
+    fks = inspector.get_foreign_keys("operations")
+    assert any(
+        fk["referred_table"] == "users" and "user_id" in fk["constrained_columns"] for fk in fks
+    ), f"operations should FK to users; got {fks}"

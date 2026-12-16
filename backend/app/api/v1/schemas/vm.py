@@ -60,6 +60,7 @@ class OperationResponse(BaseModel):
     id: int
     vm_ext_id: str
     action: str
+    user_id: int | None = None
     status: str
     message: str
     started_at: datetime
@@ -71,6 +72,7 @@ class OperationResponse(BaseModel):
             id=op.id or 0,
             vm_ext_id=op.vm_ext_id,
             action=op.action,
+            user_id=op.user_id,
             status=op.status.value,
             message=op.message,
             started_at=op.started_at,

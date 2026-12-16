@@ -22,10 +22,15 @@ class OperationAction(StrEnum):
 
 @dataclass
 class Operation:
-    """An auditable action performed on a VM."""
+    """An auditable action performed on a VM.
+
+    `user_id` records WHO performed the operation. None for system-initiated
+    actions (future: cleanup jobs, scheduled ops).
+    """
 
     vm_ext_id: str
     action: str
+    user_id: int | None = None
     status: OperationStatus = OperationStatus.PENDING
     message: str = ""
     id: int | None = None

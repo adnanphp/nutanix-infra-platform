@@ -69,6 +69,7 @@ def create_vm(
             name=payload.name,
             cluster_ext_id=payload.cluster_ext_id,
             organization_id=user.organization_id,
+            user_id=user.id,
             memory_size_mib=payload.memory_size_mib,
             num_sockets=payload.num_sockets,
             num_cores_per_socket=payload.num_cores_per_socket,
@@ -148,7 +149,9 @@ def power_vm(
     user: User = Depends(require_role(Role.ADMIN, Role.OPERATOR)),
 ) -> VMResponse:
     try:
-        vm = service.power_vm(vm_id, payload.action, organization_id=user.organization_id)
+        vm = service.power_vm(
+            vm_id, payload.action, organization_id=user.organization_id, user_id=user.id
+        )
     except VMNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except UpstreamError as exc:
@@ -173,7 +176,7 @@ def delete_vm(
     user: User = Depends(require_role(Role.ADMIN, Role.OPERATOR)),
 ) -> None:
     try:
-        service.delete_vm(vm_id, organization_id=user.organization_id)
+        service.delete_vm(vm_id, organization_id=user.organization_id, user_id=user.id)
     except VMNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except UpstreamError as exc:
@@ -194,7 +197,7 @@ def list_operations(
     user: User = Depends(get_current_user),
 ) -> OperationListResponse:
     vm = service.get_vm(vm_id, organization_id=user.organization_id)
-    ops = [o for o in service.list_operations(user.organization_id) if o.vm_ext_id == vm.ext_id]
+    ops = service.list_operations(vm.ext_id or "")
     return OperationListResponse(
         data=[OperationResponse.from_domain(o) for o in ops],
         total=len(ops),

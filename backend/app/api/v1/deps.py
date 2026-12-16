@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.application.auth_service import AuthService
 from app.application.vm_service import VMService
-from app.infrastructure.db.repositories import SqlVMRepository
+from app.infrastructure.db.repositories import SqlOperationRepository, SqlVMRepository
 from app.infrastructure.db.repositories_auth import (
     SqlOrganizationRepository,
     SqlUserRepository,
@@ -20,10 +20,9 @@ from app.infrastructure.security.password_hasher import Argon2PasswordHasher
 
 def get_vm_service(db: Session = Depends(get_db)) -> Generator[VMService, None, None]:
     repo = SqlVMRepository(db)
+    op_repo = SqlOperationRepository(db)
     ahv = HttpAHVClient()
-    service = VMService(repo, ahv)
-    service._session = db  # type: ignore[attr-defined]
-    yield service
+    yield VMService(repo, ahv, op_repo)
 
 
 def get_auth_service(db: Session = Depends(get_db)) -> Generator[AuthService, None, None]:
