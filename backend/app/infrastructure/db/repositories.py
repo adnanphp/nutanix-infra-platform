@@ -46,6 +46,7 @@ def _operation_to_domain(row: OperationModel) -> Operation:
         user_id=row.user_id,
         status=OperationStatus(row.status),
         message=row.message,
+        result=row.result,
         started_at=row.started_at,
         finished_at=row.finished_at,
     )
@@ -150,10 +151,33 @@ class SqlOperationRepository:
             user_id=op.user_id,
             status=op.status.value,
             message=op.message,
+            result=op.result,
             started_at=op.started_at,
             finished_at=op.finished_at,
         )
         self._session.add(row)
+        self._session.commit()
+        self._session.refresh(row)
+        return _operation_to_domain(row)
+
+    def get_by_id(self, op_id: int) -> Operation | None:
+        row = self._session.get(OperationModel, op_id)
+        return _operation_to_domain(row) if row else None
+
+    def update(self, op: Operation) -> Operation:
+        if op.id is None:
+            raise ValueError("cannot update operation without id")
+        row = self._session.get(OperationModel, op.id)
+        if not row:
+            raise ValueError(f"operation {op.id} not found")
+        row.status = op.status.value
+        row.message = op.message
+        row.result = op.result
+        row.finished_at = op.finished_at
+        if op.user_id is not None:
+            row.user_id = op.user_id
+        if op.vm_ext_id:
+            row.vm_ext_id = op.vm_ext_id
         self._session.commit()
         self._session.refresh(row)
         return _operation_to_domain(row)

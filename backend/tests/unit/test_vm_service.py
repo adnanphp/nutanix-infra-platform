@@ -20,6 +20,19 @@ class FakeOperationRepository:
         self._ops.append(op)
         return op
 
+    def get_by_id(self, op_id: int):
+        for op in self._ops:
+            if op.id == op_id:
+                return op
+        return None
+
+    def update(self, op):
+        for i, existing in enumerate(self._ops):
+            if existing.id == op.id:
+                self._ops[i] = op
+                return op
+        raise ValueError(f"operation {op.id} not found")
+
     def list_for_vm(self, vm_ext_id: str, limit: int = 50):
         matching = [o for o in self._ops if o.vm_ext_id == vm_ext_id]
         return list(reversed(matching))[:limit]

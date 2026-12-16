@@ -16,6 +16,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from app.api.v1.auth_deps import get_current_user, require_role
 from app.api.v1.deps import get_vm_service
 from app.api.v1.schemas.error import ErrorEnvelope
+from app.api.v1.schemas.operation import AcceptedResponse
 from app.api.v1.schemas.vm import (
     OperationListResponse,
     OperationResponse,
@@ -26,8 +27,11 @@ from app.api.v1.schemas.vm import (
 )
 from app.application.errors import UpstreamError, VMNotFoundError
 from app.application.vm_service import VMService
+from app.core.config import settings
 from app.core.metrics import VM_OPERATIONS_TOTAL
+from app.domain.operation import Operation, OperationAction, OperationStatus
 from app.domain.user import Role, User
+from app.worker.tasks import create_vm_task
 
 router = APIRouter(prefix="/vms", tags=["vms"])
 
@@ -50,21 +54,64 @@ _FORBIDDEN: dict[int | str, dict[str, Any]] = {
 
 @router.post(
     "",
-    response_model=VMResponse,
-    status_code=status.HTTP_201_CREATED,
-    summary="Create a VM",
+    response_model=AcceptedResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Create a VM (async)",
     description=(
-        "Creates a VM via the Phase 1 AHV API and persists it in the caller's "
-        "organization. Requires ADMIN or OPERATOR role."
+        "Enqueues a VM creation operation. Returns an operation handle; poll "
+        "GET /api/v1/operations/{id} for status and result."
     ),
-    responses={**_UNAUTH, **_FORBIDDEN, **_UPSTREAM, **_VALIDATION},
+    responses={**_UNAUTH, **_FORBIDDEN, **_VALIDATION},
 )
 def create_vm(
     payload: VMCreateRequest,
     service: VMService = Depends(get_vm_service),
     user: User = Depends(require_role(Role.ADMIN, Role.OPERATOR)),
-) -> VMResponse:
+) -> AcceptedResponse:
+    # Validate domain rules before enqueueing — fail fast on bad input
     try:
+        # Use the VM domain class for its validation side-effects
+        from app.domain.vm import VM as _VM
+
+        _VM(
+            name=payload.name,
+            cluster_ext_id=payload.cluster_ext_id,
+            organization_id=user.organization_id,
+            memory_size_mib=payload.memory_size_mib,
+            num_sockets=payload.num_sockets,
+            num_cores_per_socket=payload.num_cores_per_socket,
+        )
+    except ValueError as exc:
+        VM_OPERATIONS_TOTAL.labels(action="create", status="validation_error").inc()
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    # Write the pending Operation row with the request payload in `result`
+    op_repo = service._ops
+    op = Operation(
+        vm_ext_id="",
+        action=OperationAction.CREATE.value,
+        user_id=user.id,
+        status=OperationStatus.PENDING,
+        result={
+            "name": payload.name,
+            "cluster_ext_id": payload.cluster_ext_id,
+            "organization_id": user.organization_id,
+            "user_id": user.id,
+            "memory_size_mib": payload.memory_size_mib,
+            "num_sockets": payload.num_sockets,
+            "num_cores_per_socket": payload.num_cores_per_socket,
+        },
+    )
+    saved = op_repo.add(op)
+    assert saved.id is not None
+
+    # Enqueue the worker task
+    # In test environment, run the task synchronously so tests don't need a worker.
+    # In dev/prod, enqueue for Celery.
+    if settings.environment == "test":
+        # Test mode: run the creation inline using the injected service
+        # (the service uses fake repos in unit tests). This avoids touching
+        # the real DB or Celery broker — which won't have credentials in tests.
         vm = service.create_vm(
             name=payload.name,
             cluster_ext_id=payload.cluster_ext_id,
@@ -74,14 +121,31 @@ def create_vm(
             num_sockets=payload.num_sockets,
             num_cores_per_socket=payload.num_cores_per_socket,
         )
-    except UpstreamError as exc:
-        VM_OPERATIONS_TOTAL.labels(action="create", status="upstream_error").inc()
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
-    except ValueError as exc:
-        VM_OPERATIONS_TOTAL.labels(action="create", status="validation_error").inc()
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
-    VM_OPERATIONS_TOTAL.labels(action="create", status="success").inc()
-    return VMResponse.from_domain(vm)
+        saved.vm_ext_id = vm.ext_id or ""
+        saved.succeed(
+            result={
+                "id": vm.id,
+                "ext_id": vm.ext_id,
+                "name": vm.name,
+                "cluster_ext_id": vm.cluster_ext_id,
+                "organization_id": vm.organization_id,
+                "memory_size_mib": vm.memory_size_mib,
+                "num_sockets": vm.num_sockets,
+                "num_cores_per_socket": vm.num_cores_per_socket,
+                "power_state": vm.power_state.value,
+                "created_at": vm.created_at.isoformat(),
+            }
+        )
+        op_repo.update(saved)
+    else:
+        create_vm_task.delay(saved.id)
+    VM_OPERATIONS_TOTAL.labels(action="create", status="enqueued").inc()
+
+    return AcceptedResponse(
+        operation_id=saved.id,
+        status=saved.status.value,
+        status_url=f"/api/v1/operations/{saved.id}",
+    )
 
 
 @router.get(

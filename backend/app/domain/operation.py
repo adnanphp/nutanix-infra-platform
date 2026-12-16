@@ -1,8 +1,9 @@
-"""Operation domain entity. Audit record for every action on a VM."""
+"""Operation domain entity. Audit record + async job status."""
 
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from enum import StrEnum
+from typing import Any
 
 
 class OperationStatus(StrEnum):
@@ -24,8 +25,9 @@ class OperationAction(StrEnum):
 class Operation:
     """An auditable action performed on a VM.
 
-    `user_id` records WHO performed the operation. None for system-initiated
-    actions (future: cleanup jobs, scheduled ops).
+    `result` carries JSON-serializable output from the worker — for a
+    create operation it's the created VM record; for a failure it's None
+    and `message` holds the error.
     """
 
     vm_ext_id: str
@@ -33,13 +35,19 @@ class Operation:
     user_id: int | None = None
     status: OperationStatus = OperationStatus.PENDING
     message: str = ""
+    result: dict[str, Any] | None = None
     id: int | None = None
     started_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     finished_at: datetime | None = None
 
-    def succeed(self, message: str = "") -> None:
+    def start(self) -> None:
+        self.status = OperationStatus.RUNNING
+
+    def succeed(self, message: str = "", result: dict[str, Any] | None = None) -> None:
         self.status = OperationStatus.SUCCEEDED
         self.message = message
+        if result is not None:
+            self.result = result
         self.finished_at = datetime.now(UTC)
 
     def fail(self, message: str) -> None:

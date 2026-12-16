@@ -3,6 +3,11 @@
 import contextlib
 import os
 
+# Force test environment before any app module is imported.
+# Without this, settings.environment defaults to "development" and
+# POST /vms would try to enqueue through Celery (which needs Redis auth).
+os.environ.setdefault("ENVIRONMENT", "test")
+
 import pytest
 from app.domain.user import Organization
 from app.infrastructure.db import models  # noqa: F401 — register models

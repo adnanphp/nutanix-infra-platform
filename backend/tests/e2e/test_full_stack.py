@@ -7,7 +7,12 @@ The auth user and organization are seeded in the DB so FK constraints
 import pytest
 from app.api.main import app
 from app.api.v1.auth_deps import get_current_user
-from app.api.v1.deps import get_vm_service
+from app.api.v1.deps import (
+    get_db_session,
+    get_operation_repo,
+    get_user_repo,
+    get_vm_service,
+)
 from app.application.vm_service import VMService
 from app.domain.user import Role, User
 from app.infrastructure.db.repositories import (
@@ -41,6 +46,32 @@ def client(pg_engine, seeded_org, seeded_user, fake_ahv):
         finally:
             db.close()
 
+    def _override_db_session():
+        # Routes that take a raw Session (e.g. GET /operations/{id}) must
+        # use the SAME testcontainers DB as the overridden service — not
+        # the default engine which points to the dev postgres.
+        db = SessionLocal()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    def _override_op_repo():
+        db = SessionLocal()
+        try:
+            yield SqlOperationRepository(db)
+        finally:
+            db.close()
+
+    def _override_user_repo():
+        from app.infrastructure.db.repositories_auth import SqlUserRepository
+
+        db = SessionLocal()
+        try:
+            yield SqlUserRepository(db)
+        finally:
+            db.close()
+
     def _override_user():
         return User(
             id=seeded_user,
@@ -53,14 +84,29 @@ def client(pg_engine, seeded_org, seeded_user, fake_ahv):
 
     app.dependency_overrides[get_vm_service] = _override_service
     app.dependency_overrides[get_current_user] = _override_user
+    app.dependency_overrides[get_db_session] = _override_db_session
+    app.dependency_overrides[get_operation_repo] = _override_op_repo
+    app.dependency_overrides[get_user_repo] = _override_user_repo
     yield TestClient(app)
     app.dependency_overrides.clear()
 
 
+def _create_vm_sync(client, **payload) -> dict:
+    """POST /vms (202) then poll for the result. Works in test env where
+    the task runs synchronously after enqueue."""
+    r = client.post("/api/v1/vms", json=payload)
+    assert r.status_code == 202, f"expected 202, got {r.status_code}: {r.text}"
+    op_id = r.json()["operation_id"]
+    poll = client.get(f"/api/v1/operations/{op_id}")
+    assert poll.status_code == 200, poll.text
+    data = poll.json()
+    assert data["status"] == "succeeded", f"operation failed: {data}"
+    assert data["result"] is not None
+    return data["result"]
+
+
 def test_full_lifecycle(client):
-    r = client.post("/api/v1/vms", json={"name": "web-01", "cluster_ext_id": "c1"})
-    assert r.status_code == 201, r.text
-    vm = r.json()
+    vm = _create_vm_sync(client, name="web-01", cluster_ext_id="c1")
     vm_id = vm["id"]
     assert vm["power_state"] == "OFF"
 

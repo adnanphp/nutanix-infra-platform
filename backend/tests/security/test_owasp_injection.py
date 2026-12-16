@@ -59,8 +59,19 @@ def test_xss_payload_in_vm_name_not_escaped_backend_side(app_with_auth_override)
     set_user(Role.ADMIN, org=1)
 
     payload = "<script>alert('xss')</script>"
-    r = client.post("/api/v1/vms", json={"name": payload[:80], "cluster_ext_id": "c1"})
-    assert r.status_code == 201
+    r = client.post(
+        "/api/v1/vms",
+        json={"name": payload[:80], "cluster_ext_id": "c1"},
+    )
+    assert r.status_code == 202, r.text
+    op_id = r.json()["operation_id"]
+
+    # Poll to get the created VM data
+    poll = client.get(f"/api/v1/operations/{op_id}")
+    assert poll.status_code == 200
+    op_data = poll.json()
+    assert op_data["status"] == "succeeded"
+    body = op_data["result"]
     # FastAPI JSON response encodes the string as JSON — literal characters
     # are preserved; escaping is not applied (the JSON serializer handles it)
-    assert r.json()["name"] == payload[:80]
+    assert body["name"] == payload[:80]

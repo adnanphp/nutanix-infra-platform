@@ -62,6 +62,7 @@ def test_operations_table_schema(pg_engine):
         "action",
         "status",
         "message",
+        "result",
         "started_at",
         "finished_at",
     ):

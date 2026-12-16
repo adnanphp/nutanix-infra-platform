@@ -6,7 +6,9 @@ from fastapi import Depends
 from sqlalchemy.orm import Session
 
 from app.application.auth_service import AuthService
+from app.application.ports_auth import UserRepository
 from app.application.vm_service import VMService
+from app.domain.ports import OperationRepository
 from app.infrastructure.db.repositories import SqlOperationRepository, SqlVMRepository
 from app.infrastructure.db.repositories_auth import (
     SqlOrganizationRepository,
@@ -33,3 +35,23 @@ def get_auth_service(db: Session = Depends(get_db)) -> Generator[AuthService, No
         codec=PyJwtTokenCodec(),
     )
     yield service
+
+
+def get_db_session(db: Session = Depends(get_db)) -> Session:
+    """Direct session dependency for routes that need raw DB access
+    (e.g., GET /operations/{id} — needs to query and join)."""
+    return db
+
+
+def get_operation_repo(db: Session = Depends(get_db)) -> "OperationRepository":
+    """DI-overridable OperationRepository — tests override this with a fake."""
+    from app.infrastructure.db.repositories import SqlOperationRepository
+
+    return SqlOperationRepository(db)
+
+
+def get_user_repo(db: Session = Depends(get_db)) -> "UserRepository":
+    """DI-overridable UserRepository — for tenant checks on operation polls."""
+    from app.infrastructure.db.repositories_auth import SqlUserRepository
+
+    return SqlUserRepository(db)

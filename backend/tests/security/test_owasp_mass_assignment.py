@@ -12,6 +12,9 @@ pytestmark = pytest.mark.unit
 
 
 def test_create_vm_ignores_extra_body_fields(app_with_auth_override):
+    """Extra fields in POST /vms body must be ignored — the VM is created
+    with server-assigned values from the authenticated user and Pydantic
+    validation, not the attacker's organization_id/power_state/ext_id/id."""
     client, set_user, _ = app_with_auth_override
     set_user(Role.ADMIN, org=1)
 
@@ -28,8 +31,16 @@ def test_create_vm_ignores_extra_body_fields(app_with_auth_override):
             "id": 99999,
         },
     )
-    assert r.status_code == 201, r.text
-    body = r.json()
+    assert r.status_code == 202, r.text
+    op_id = r.json()["operation_id"]
+
+    # Poll to get the created VM data
+    poll = client.get(f"/api/v1/operations/{op_id}")
+    assert poll.status_code == 200
+    op_data = poll.json()
+    assert op_data["status"] == "succeeded"
+    body = op_data["result"]
+
     # Server-assigned values, not attacker-supplied
     assert body["organization_id"] == 1  # from the authenticated user, not 999
     assert body["power_state"] == "OFF"  # fresh VM default, not "ON"
