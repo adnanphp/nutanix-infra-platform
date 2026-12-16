@@ -2,11 +2,13 @@
 
 Session 8.1: ping_task — proves the broker → worker → backend round-trip.
 Session 8.2: create_vm_task — runs VM creation as a background job.
+Session 8.4a: retry + exponential backoff on transient upstream failures.
 """
 
 import logging
 from typing import Any
 
+from celery import Task
 from sqlalchemy.orm import sessionmaker
 
 from app.application.errors import UpstreamError
@@ -32,23 +34,65 @@ def ping_task(message: str = "pong") -> dict[str, str]:
     return {"echo": message, "worker": "ok"}
 
 
+class CreateVMTask(Task):  # type: ignore[misc,no-any-unimported]
+    """Celery task with custom on_failure — transitions op to FAILED
+    after max_retries is exhausted.
+    """
+
+    def on_failure(
+        self,
+        exc: Exception,
+        task_id: str,
+        args: tuple[Any, ...],
+        kwargs: dict[str, Any],
+        einfo: Any,
+    ) -> None:
+        operation_id = args[0] if args else kwargs.get("operation_id")
+        if operation_id is None:
+            log.error("create_vm_task.on_failure: no operation_id in args/kwargs")
+            return
+
+        log.error(
+            "create_vm_task exhausted retries for op %s: %s",
+            operation_id,
+            exc,
+        )
+
+        db = SessionLocal()
+        try:
+            op_repo = SqlOperationRepository(db)
+            op = op_repo.get_by_id(operation_id)
+            if op is None:
+                return
+            if op.status == OperationStatus.RUNNING:
+                op.fail(f"max retries ({self.max_retries}) exceeded: {exc}")
+                op_repo.update(op)
+        finally:
+            db.close()
+
+
 @celery_app.task(  # type: ignore[misc]
-    name="worker.create_vm",
+    base=CreateVMTask,
     bind=True,
-    max_retries=0,
+    name="worker.create_vm",
+    max_retries=3,
+    autoretry_for=(UpstreamError,),
+    retry_backoff=True,  # exponential: 1s, 2s, 4s
+    retry_backoff_max=60,  # cap at 60s
+    retry_jitter=True,  # randomize to prevent thundering herd
 )
 def create_vm_task(self: Any, operation_id: int) -> dict[str, Any]:
     """Execute a VM creation from a pending operation record.
 
-    Flow:
-      1. Load the operation — abort if missing or already processed
-      2. Transition to RUNNING (commit)
-      3. Call VMService.create_vm (synchronous — calls Phase 1 + inserts DB)
-      4. On success: SUCCEEDED with the VM data in `result`
-      5. On failure: FAILED with the error message
+    Retries on UpstreamError (AHV transient failures) with exponential
+    backoff. Non-upstream errors fail immediately — they're likely code
+    bugs that a retry won't fix.
 
-    The task can be called synchronously for tests (in `test` environment
-    the route calls it directly instead of via `.delay()`).
+    Operation state transitions:
+      PENDING → RUNNING (first attempt, committed)
+      RUNNING stays through retries
+      SUCCEEDED on success (with VM data in result)
+      FAILED after max_retries exhausted (on_failure handler writes it)
     """
     db = SessionLocal()
     try:
@@ -70,10 +114,10 @@ def create_vm_task(self: Any, operation_id: int) -> dict[str, Any]:
             )
             return {"operation_id": operation_id, "status": op.status.value}
 
+        # Transition to RUNNING (idempotent across retries)
         op.start()
         op_repo.update(op)
 
-        # The request payload is stored in `result` at enqueue time.
         request_data = op.result or {}
         try:
             vm = service.create_vm(
@@ -86,16 +130,23 @@ def create_vm_task(self: Any, operation_id: int) -> dict[str, Any]:
                 num_cores_per_socket=request_data.get("num_cores_per_socket", 1),
             )
         except UpstreamError as exc:
-            op.fail(str(exc))
-            op_repo.update(op)
-            log.exception("create_vm_task upstream failure for op %s", operation_id)
-            return {"operation_id": operation_id, "status": "failed", "error": str(exc)}
+            # autoretry_for catches this → schedules retry with backoff
+            log.warning(
+                "create_vm_task upstream failure for op %s (retry %s/%s): %s",
+                operation_id,
+                self.request.retries + 1,
+                self.max_retries,
+                exc,
+            )
+            raise
         except Exception as exc:
+            # Non-upstream error — fail immediately (likely code bug)
             op.fail(f"unexpected error: {exc}")
             op_repo.update(op)
             log.exception("create_vm_task unexpected failure for op %s", operation_id)
             return {"operation_id": operation_id, "status": "failed", "error": str(exc)}
 
+        # Success
         vm_data = {
             "id": vm.id,
             "ext_id": vm.ext_id,

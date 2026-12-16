@@ -113,3 +113,18 @@ def seeded_user(pg_engine, seeded_org):
         return user.id
     finally:
         session.close()
+
+
+@pytest.fixture
+def celery_eager_mode(monkeypatch):
+    """Run Celery tasks synchronously in-process — no broker needed.
+
+    task_always_eager=True → .delay() and .apply_async() execute immediately.
+    task_eager_propagates=False → exceptions don't bubble up, retries run
+    through the full lifecycle (this is what we want for retry tests).
+    """
+    from app.worker.celery_app import celery_app
+
+    monkeypatch.setattr(celery_app.conf, "task_always_eager", True)
+    monkeypatch.setattr(celery_app.conf, "task_eager_propagates", False)
+    yield
