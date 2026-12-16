@@ -28,6 +28,7 @@ class VMResponse(BaseModel):
     ext_id: str | None
     name: str
     cluster_ext_id: str
+    organization_id: int
     memory_size_mib: int
     num_sockets: int
     num_cores_per_socket: int
@@ -41,6 +42,7 @@ class VMResponse(BaseModel):
             ext_id=vm.ext_id,
             name=vm.name,
             cluster_ext_id=vm.cluster_ext_id,
+            organization_id=vm.organization_id,
             memory_size_mib=vm.memory_size_mib,
             num_sockets=vm.num_sockets,
             num_cores_per_socket=vm.num_cores_per_socket,

@@ -6,6 +6,7 @@ from app import __version__
 from app.api.errors import register_error_handlers
 from app.api.metrics import metrics_endpoint
 from app.api.middleware import RequestIDMiddleware
+from app.api.security_headers import SecurityHeadersMiddleware
 from app.api.v1 import router as v1_router
 from app.core.config import settings
 from app.core.logging import configure_logging
@@ -42,6 +43,7 @@ def create_app() -> FastAPI:
         ],
     )
 
+    app.add_middleware(SecurityHeadersMiddleware)
     app.add_middleware(RequestIDMiddleware)
     register_error_handlers(app)
 

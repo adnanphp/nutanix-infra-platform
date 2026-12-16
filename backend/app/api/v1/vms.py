@@ -196,7 +196,10 @@ def list_operations(
     service: VMService = Depends(get_vm_service),
     user: User = Depends(get_current_user),
 ) -> OperationListResponse:
-    vm = service.get_vm(vm_id, organization_id=user.organization_id)
+    try:
+        vm = service.get_vm(vm_id, organization_id=user.organization_id)
+    except VMNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
     ops = service.list_operations(vm.ext_id or "")
     return OperationListResponse(
         data=[OperationResponse.from_domain(o) for o in ops],
