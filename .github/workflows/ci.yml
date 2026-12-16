@@ -283,8 +283,81 @@ jobs:
       - name: Mypy
         run: mypy app
 
+      - name: Wait for PostgreSQL
+        run: |
+          for i in $(seq 1 30); do
+            pg_isready -h localhost -U platform -d platform && break
+            sleep 2
+          done
+
       - name: Alembic upgrade
         run: alembic upgrade head
 
       - name: Pytest
         run: pytest -v --cov=app --cov-report=term
+
+  celery-smoke:
+    name: celery / broker round-trip
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      rabbitmq:
+        image: rabbitmq:3.13-alpine
+        env:
+          RABBITMQ_DEFAULT_USER: platform
+          RABBITMQ_DEFAULT_PASS: platform
+        ports:
+          - 5672:5672
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      CELERY_BROKER_URL: amqp://platform:platform@localhost:5672//
+      CELERY_RESULT_BACKEND: redis://localhost:6379/1
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Start Celery worker in background
+        run: |
+          celery -A app.worker.celery_app worker --loglevel=info --concurrency=1 &
+          echo "worker_pid=$!" >> $GITHUB_ENV
+          sleep 5   # give worker time to register tasks
+
+      - name: Enqueue ping_task and verify result
+        run: |
+          python - <<'PY'
+          from app.worker.tasks import ping_task
+
+          result = ping_task.delay("hello-from-ci")
+          value = result.get(timeout=30)
+          assert value == {"echo": "hello-from-ci", "worker": "ok"}, value
+          print("round-trip OK:", value)
+          PY
+
+      - name: Kill worker
+        if: always()
+        run: kill ${{ env.worker_pid }} || true

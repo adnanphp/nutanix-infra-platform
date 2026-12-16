@@ -16,6 +16,8 @@ dependencies = [
     "argon2-cffi==23.1.0",
     "pyjwt==2.9.0",
     "email-validator==2.2.0",
+    "celery[rabbitmq,redis]==5.4.0",
+    "redis==5.0.7",
 ]
 
 [project.optional-dependencies]
@@ -66,7 +68,7 @@ show_error_codes = true
 exclude = ["migrations/"]
 
 [[tool.mypy.overrides]]
-module = ["alembic.*", "testcontainers.*"]
+module = ["alembic.*", "testcontainers.*", "celery.*", "kombu.*", "billiard.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
