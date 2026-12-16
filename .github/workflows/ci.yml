@@ -307,6 +307,15 @@ jobs:
     env:
       DATABASE_URL: postgresql+psycopg://platform:platform@localhost:5432/platform
       ENVIRONMENT: test
+      # GitHub-hosted runners are ephemeral — Ryuk is redundant here.
+      # Disabling avoids the anonymous testcontainers/ryuk pull that
+      # hits Docker Hub 429 on shared runner IPs.
+      TESTCONTAINERS_RYUK_DISABLED: "true"
+      # GitHub-hosted runners are ephemeral — Ryuk (Testcontainers'
+      # cleanup sidecar) is redundant here. Disabling it avoids the
+      # anonymous pull of testcontainers/ryuk, which hits Docker Hub's
+      # 429 rate limit on shared runner IPs.
+      TESTCONTAINERS_RYUK_DISABLED: "true"
     steps:
       - uses: actions/checkout@v4
 
@@ -377,6 +386,7 @@ jobs:
     env:
       CELERY_BROKER_URL: amqp://platform:platform@localhost:5672//
       CELERY_RESULT_BACKEND: redis://localhost:6379/1
+      TESTCONTAINERS_RYUK_DISABLED: "true"
     steps:
       - uses: actions/checkout@v4
 
