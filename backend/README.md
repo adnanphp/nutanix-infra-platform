@@ -209,3 +209,42 @@ docs/adr/0004-security-model.md — JWT + RBAC + multi-tenancy + audit
 
 Screenshots
 See docs/screenshots/README.md.
+
+## Saga Pattern (Phase 8.8)
+
+Multi-step VM provisioning uses orchestration-based sagas with reverse-order compensation.
+
+### Steps
+
+| Step | Forward action | Compensation |
+|---|---|---|
+| 1 | `create_vm` | `delete_vm` |
+| 2 | `power_on` | `power_off` |
+| 3 | `attach_metadata` | `remove_metadata` |
+| 4 | `verify_ready` | (last step — no undo) |
+
+### Flow
+PENDING → RUNNING
+├── all steps succeed → COMPLETED
+└── step fails → COMPENSATING
+├── all compensations succeed → COMPENSATED
+└── any compensation fails → FAILED
+
+text
+
+### State machine
+
+- `SagaOrchestrator.run()` — runs steps sequentially
+- `SagaOrchestrator._compensate()` — runs compensations for completed steps in **reverse order**
+- Compensation is **best-effort** — if one fails, remaining still run
+- Step statuses: `pending → running → completed | failed → compensated | compensation_failed`
+
+### Tests
+
+`tests/unit/test_saga.py` covers the failure matrix:
+- Happy path → `COMPLETED`
+- Failure at step 2 → compensates step 1
+- Failure at step 3 → compensates steps 2 and 1
+- Compensation failure → saga `FAILED`
+
+See ADR-009 for the decision rationale.

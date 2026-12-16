@@ -131,3 +131,38 @@ Fix the underlying cause (e.g., AHV is back up)
 Manually re-enqueue the task (using the payload's operation_id to look up the original operation)
 
 Future extension: a POST /api/v1/operations/{id}/retry endpoint that re-enqueues a FAILED operation.
+
+## Saga pattern (Phase 8.8)
+
+Multi-step operations use orchestration-based sagas with reverse-order compensation.
+
+### Orchestrator
+
+`SagaOrchestrator` runs steps sequentially. On failure:
+1. Marks the failed step `FAILED`
+2. Transitions saga to `COMPENSATING`
+3. Runs compensation handlers for **completed** steps in **reverse order**
+4. If all compensations succeed → `COMPENSATED`; if any fails → `FAILED`
+
+### VM provisioning saga
+
+`ProvisionVMSaga` defines 4 steps:
+
+| Step | Forward | Compensate |
+|---|---|---|
+| create_vm | create VM via AHV | delete VM |
+| power_on | power on VM | power off |
+| attach_metadata | attach tags (simulated) | remove tags |
+| verify_ready | verify VM ready | (last step) |
+
+### Failure matrix
+
+The tests cover each failure point:
+
+- Failure at `create_vm` → no compensation (no completed steps)
+- Failure at `power_on` → compensate `create_vm` (delete)
+- Failure at `attach_metadata` → compensate `power_on` + `create_vm`
+- Failure at `verify_ready` → compensate `attach_metadata` + `power_on` + `create_vm`
+- Compensation failure → saga `FAILED` with error recorded
+
+See ADR-009 for the full decision rationale.
