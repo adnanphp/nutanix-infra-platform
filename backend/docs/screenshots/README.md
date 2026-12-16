@@ -35,3 +35,33 @@ See [demo-output-session67.txt](./demo-output-session67.txt).
 7. Delete
 8. Error envelope (404)
 9. Metrics sample
+
+## Phase 7 — Auth & Security
+
+### Swagger UI with auth endpoints (Phase 7.7)
+
+![Swagger UI — Phase 7.7](./swagger-v1-session77.png)
+
+The `auth` tag shows: register, login, refresh, me. The `vms` tag has 6
+endpoints with security annotations (401, 403, 404 documented in each).
+
+### Authorized request from Swagger
+
+![Authorized Swagger](./swagger-authorized-session77.png)
+
+After pasting the access token in the "Authorize" dialog, endpoints are
+called with `Authorization: Bearer <token>`.
+
+### Full lifecycle demo output
+
+See [demo-output-session77.txt](./demo-output-session77.txt).
+
+The demo runs the complete auth → VM lifecycle:
+- Register → create org + user
+- Login → get access + refresh tokens
+- Use access token on `/auth/me`, `/vms` endpoints
+- Create VM → power on → filter → delete
+- Audit trail shows `user_id` attribution
+- Security headers on responses
+- 404 error envelope for missing VM
+- 401 for unauthenticated requests

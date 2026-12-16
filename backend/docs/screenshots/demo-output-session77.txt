@@ -1,0 +1,41 @@
+
+=== Health ===
+{
+    "status": "ok",
+    "module": "backend",
+    "version": "0.6.0",
+    "environment": "development"
+}
+
+=== Phase 1 upstream health ===
+{
+    "status": "ok",
+    "mode": "mock"
+}
+
+=== Register first user (creates org + admin) ===
+{
+    "id": 7,
+    "email": "demo-1797381695@example.com",
+    "full_name": "",
+    "role": "admin",
+    "organization_id": 6,
+    "is_active": true,
+    "created_at": "2026-12-16T00:41:35.733730Z"
+}
+
+=== Login — get token pair ===
+access_token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ...
+
+=== GET /auth/me — who am I ===
+{
+    "id": 7,
+    "email": "demo-1797381695@example.com",
+    "full_name": "",
+    "role": "admin",
+    "organization_id": 6,
+    "is_active": true,
+    "created_at": "2026-12-16T00:41:35.733730Z"
+}
+
+=== Create VM web-01 ===
