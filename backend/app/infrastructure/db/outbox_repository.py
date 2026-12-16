@@ -75,6 +75,15 @@ class SqlOutboxRepository:
         row.published_at = datetime.now(UTC)
         self._session.commit()
 
+    def record_attempt(self, event_id: int, error: str) -> None:
+        """Increment attempts and store last_error for a failed publish."""
+        row = self._session.get(OutboxEventModel, event_id)
+        if row is None:
+            raise ValueError(f"outbox event {event_id} not found")
+        row.attempts += 1
+        row.last_error = error[:500]
+        self._session.commit()
+
     def list_all(
         self, limit: int = 100, offset: int = 0, event_type: str | None = None
     ) -> list[OutboxEvent]:

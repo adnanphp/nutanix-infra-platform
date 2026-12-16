@@ -30,6 +30,9 @@ celery_app = Celery(
 # Exchange for the dead-letter queue
 dlq_exchange = Exchange("dlq", type="direct")  # type: ignore[no-untyped-call]
 
+# Events exchange — outbox publisher publishes here; consumers bind here
+events_exchange = Exchange("events", type="topic", durable=True)  # type: ignore[no-untyped-call]
+
 celery_app.conf.update(
     # Serialization — JSON only, never pickle
     task_serializer="json",
@@ -56,4 +59,11 @@ celery_app.conf.update(
     ),
     # Default queue for new tasks
     task_default_queue="celery",
+    # Beat schedule — periodic outbox publisher
+    beat_schedule={
+        "publish-outbox-events": {
+            "task": "worker.publish_outbox_events",
+            "schedule": 5.0,  # every 5 seconds
+        },
+    },
 )

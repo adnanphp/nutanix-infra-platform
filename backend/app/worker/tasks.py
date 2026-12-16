@@ -189,3 +189,77 @@ def create_vm_task(self: Any, operation_id: int) -> dict[str, Any]:
         return {"operation_id": operation_id, "status": "succeeded", "vm": vm_data}
     finally:
         db.close()
+
+
+@celery_app.task(name="worker.publish_outbox_events")  # type: ignore[misc]
+def publish_outbox_events() -> dict[str, int]:
+    """Publish unpublished outbox events to the events exchange.
+
+    Called by Celery Beat every 5 seconds. Polls the outbox table,
+    publishes each event to RabbitMQ's 'events' topic exchange with
+    routing key = event_type, and marks published_at on success.
+
+    On publish failure: increments attempts, stores last_error, leaves
+    the event unpublished for the next poll. After max_attempts (10),
+    the event is considered poison — still unpublished, but the attempts
+    count makes it visible for operator inspection.
+
+    Returns counts for observability.
+    """
+    from app.infrastructure.db.outbox_repository import SqlOutboxRepository
+    from app.worker.celery_app import events_exchange
+
+    db = SessionLocal()
+    published = 0
+    failed = 0
+    try:
+        repo = SqlOutboxRepository(db)
+        events = repo.list_unpublished(limit=100)
+
+        if not events:
+            return {"published": 0, "failed": 0}
+
+        # Publish via the worker's connection (reuses the broker connection)
+        with (
+            celery_app.connection_for_write() as conn,
+            conn.channel() as channel,
+        ):
+            publisher = conn.Publisher(
+                channel=channel,
+                exchange=events_exchange,
+                routing_key="",  # overridden per publish
+            )
+            for event in events:
+                try:
+                    # Routing key = event_type (e.g., "vm.created")
+                    publisher.publish(
+                        body=event.payload,
+                        routing_key=event.event_type,
+                        retry=False,
+                    )
+                    repo.mark_published(event.id)  # type: ignore[arg-type]
+                    published += 1
+                    log.info(
+                        "published outbox event %s (%s)",
+                        event.id,
+                        event.event_type,
+                    )
+                except Exception as exc:
+                    # Publish failed — record attempt, leave unpublished
+                    failed += 1
+                    try:
+                        repo.record_attempt(event.id, str(exc))  # type: ignore[arg-type]
+                    except Exception:
+                        log.exception(
+                            "failed to record outbox attempt for %s",
+                            event.id,
+                        )
+                    log.exception(
+                        "failed to publish outbox event %s: %s",
+                        event.id,
+                        exc,
+                    )
+
+        return {"published": published, "failed": failed}
+    finally:
+        db.close()
