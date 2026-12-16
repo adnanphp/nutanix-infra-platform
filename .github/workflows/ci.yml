@@ -138,6 +138,15 @@ jobs:
         with:
           cluster_name: nutanix-test
 
+      - name: Export kind kubeconfig
+        run: |
+          set -euo pipefail
+          kind get kubeconfig --name nutanix-test > "$GITHUB_WORKSPACE/kubeconfig"
+          chmod 600 "$GITHUB_WORKSPACE/kubeconfig"
+          echo "KUBECONFIG=$GITHUB_WORKSPACE/kubeconfig" >> "$GITHUB_ENV"
+          echo "Kubeconfig exported to $GITHUB_WORKSPACE/kubeconfig"
+          kubectl config current-context
+
       - name: Build Docker images locally
         run: |
           docker build -t nutanix-infra-platform-ahv-api:latest ./ahv-automation
