@@ -43,7 +43,7 @@ class _FakeOutboxRepo:
 def _seed_event(repo, event_type=EventType.VM_CREATED) -> OutboxEvent:
     event = OutboxEvent(
         event_type=event_type,
-        payload={"vm_id": 1, "name": "test-vm", "organization_id": 1},
+        payload={"vm_id": 1, "name": "test-vm", "organization_id": 1, "operation_id": 1},
     )
     return repo.add(event)
 
@@ -76,6 +76,7 @@ def test_publishes_unpublished_events():
             "app.worker.tasks.celery_app.connection_for_write",
             return_value=mock_conn,
         ),
+        patch("app.worker.tasks._get_redis") as mock_redis,
     ):
         result = publish_outbox_events()
 
@@ -83,6 +84,9 @@ def test_publishes_unpublished_events():
     assert result["failed"] == 0
     assert len(repo.published_ids) == 2
     assert mock_publisher.publish.call_count == 2
+    # Redis snapshot + publish called for each event
+    assert mock_redis.return_value.setex.call_count == 2
+    assert mock_redis.return_value.publish.call_count == 2
 
 
 def test_empty_outbox_returns_zero():
@@ -125,6 +129,7 @@ def test_publish_failure_records_attempt():
             "app.worker.tasks.celery_app.connection_for_write",
             return_value=mock_conn,
         ),
+        patch("app.worker.tasks._get_redis"),
     ):
         result = publish_outbox_events()
 

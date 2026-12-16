@@ -128,3 +128,16 @@ def celery_eager_mode(monkeypatch):
     monkeypatch.setattr(celery_app.conf, "task_always_eager", True)
     monkeypatch.setattr(celery_app.conf, "task_eager_propagates", False)
     yield
+
+
+@pytest.fixture(autouse=True)
+def _reset_circuit_breaker():
+    """Reset the AHV circuit breaker between tests."""
+    from app.application.circuit_breaker import CircuitState
+    from app.infrastructure.integrations.ahv_client import ahv_circuit
+
+    ahv_circuit._state = CircuitState.CLOSED
+    ahv_circuit._failure_count = 0
+    ahv_circuit._opened_at = None
+    ahv_circuit._half_open_calls = 0
+    yield

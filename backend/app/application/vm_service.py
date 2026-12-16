@@ -6,6 +6,7 @@ Operations are persisted via an OperationRepository — no more in-memory list.
 
 import logging
 
+from app.application.circuit_breaker import CircuitOpenError
 from app.application.errors import UpstreamError, VMNotFoundError
 from app.domain.operation import Operation, OperationAction
 from app.domain.outbox import EventType, OutboxEvent
@@ -55,6 +56,9 @@ class VMService:
                     "num_cores_per_socket": vm.num_cores_per_socket,
                 }
             )
+        except CircuitOpenError as exc:
+            self._record("", OperationAction.CREATE, "failed", str(exc), user_id)
+            raise UpstreamError(f"AHV circuit open: {exc}") from exc
         except Exception as exc:
             self._record("", OperationAction.CREATE, "failed", str(exc), user_id)
             raise UpstreamError(f"AHV create failed: {exc}") from exc

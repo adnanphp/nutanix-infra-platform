@@ -6,10 +6,13 @@ Session 8.4a: retry + exponential backoff on transient upstream failures.
 Session 8.4b: dead-letter queue for permanently-failed tasks.
 """
 
+import json
 import logging
+import os
 from datetime import UTC, datetime
 from typing import Any
 
+import redis
 from celery import Task
 from sqlalchemy.orm import sessionmaker
 
@@ -27,6 +30,12 @@ from app.worker.celery_app import celery_app
 log = logging.getLogger(__name__)
 
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+
+
+def _get_redis() -> "redis.Redis":
+    """Redis client for SSE pub/sub. Uses CELERY_RESULT_BACKEND's Redis."""
+    redis_url = os.environ.get("CELERY_RESULT_BACKEND", "redis://localhost:6379/1")
+    return redis.from_url(redis_url, decode_responses=True)  # type: ignore[no-untyped-call, no-any-return]
 
 
 @celery_app.task(name="worker.ping")  # type: ignore[misc]
@@ -239,6 +248,27 @@ def publish_outbox_events() -> dict[str, int]:
                     )
                     repo.mark_published(event.id)  # type: ignore[arg-type]
                     published += 1
+
+                    # Also publish to Redis for SSE subscribers
+                    # Snapshot FIRST, then PUBLISH (at-most-once safety)
+                    try:
+                        r = _get_redis()
+                        op_id = event.payload.get("operation_id")
+                        if op_id is not None:
+                            channel = f"operations.{op_id}"
+                            snapshot_key = f"operations.last.{op_id}"
+                            event_json = json.dumps(event.payload)
+                            # Snapshot before publish — late subscribers
+                            # get terminal state even if they miss the event
+                            r.setex(snapshot_key, 3600, event_json)
+                            r.publish(channel, event_json)
+                    except Exception as redis_exc:
+                        log.warning(
+                            "Redis SSE publish failed for event %s: %s",
+                            event.id,
+                            redis_exc,
+                        )
+
                     log.info(
                         "published outbox event %s (%s)",
                         event.id,

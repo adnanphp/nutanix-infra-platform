@@ -1,10 +1,14 @@
-"""SSE endpoint for real-time operation progress.
+"""SSE endpoint for real-time operation progress via Redis pub/sub.
 
-Polls the operations table every POLL_INTERVAL seconds and streams
-status changes to the client. Closes when the operation reaches a
-terminal state (succeeded/failed) or when the client disconnects.
+Subscribes to the `operations.{id}` Redis channel. The outbox publisher
+(Phase 8.5b) publishes to this channel on every state change.
 
-Phase 8.6b will swap the polling for Redis pub/sub — same API contract.
+Retained snapshot at `operations.last.{id}` (1h TTL) ensures late
+subscribers get the terminal state immediately instead of hanging on
+a dead channel [citation:1][citation:14].
+
+Falls back to DB polling if Redis is unavailable — Redis is a
+convenience, never a correctness dependency.
 """
 
 import asyncio
@@ -12,6 +16,7 @@ import json
 import logging
 from collections.abc import AsyncGenerator
 
+import redis.asyncio as aioredis
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
@@ -28,11 +33,15 @@ log = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/operations", tags=["operations"])
 
-# Polling interval — how often to check the operations table
-POLL_INTERVAL_SECONDS = 1.0
+HEARTBEAT_SECONDS = 15.0
+TERMINAL_STATUSES = {OperationStatus.SUCCEEDED.value, OperationStatus.FAILED.value}
 
-# Heartbeat interval — send a comment line to keep proxies from closing
-HEARTBEAT_INTERVAL_SECONDS = 15.0
+
+def _redis_url() -> str:
+    """Redis URL from CELERY_RESULT_BACKEND (same Redis as Celery)."""
+    import os
+
+    return os.environ.get("CELERY_RESULT_BACKEND", "redis://localhost:6379/1")
 
 
 async def _operation_event_stream(
@@ -41,16 +50,13 @@ async def _operation_event_stream(
     user: User,
     request: Request,
 ) -> AsyncGenerator[str, None]:
-    """Yield SSE events for the operation until terminal state or disconnect."""
+    """Yield SSE events from Redis pub/sub until terminal state or disconnect."""
     op_repo = SqlOperationRepository(db)
     user_repo = SqlUserRepository(db)
 
-    # Verify the operation exists and belongs to the caller's org
+    # Verify existence + tenant isolation before subscribing
     op = op_repo.get_by_id(operation_id)
     if op is None:
-        # Can't raise HTTPException inside a StreamingResponse generator —
-        # the route already validated before returning the response.
-        # This is a defensive check; the route should have caught it.
         yield _sse_error("not_found", f"Operation {operation_id} not found")
         return
 
@@ -60,49 +66,93 @@ async def _operation_event_stream(
             yield _sse_error("not_found", f"Operation {operation_id} not found")
             return
 
+    channel = f"operations.{operation_id}"
+    snapshot_key = f"operations.last.{operation_id}"
+
+    try:
+        client = aioredis.from_url(_redis_url(), decode_responses=True)  # type: ignore[no-untyped-call]
+        pubsub = client.pubsub()
+        await pubsub.subscribe(channel)
+
+        try:
+            # Read retained snapshot FIRST (subscribe already active — at worst
+            # duplicate an event, never lose one) [citation:1]
+            snapshot = await client.get(snapshot_key)
+            if snapshot:
+                yield f"data: {snapshot}\n\n"
+                try:
+                    snap_data = json.loads(snapshot)
+                    if snap_data.get("status") in TERMINAL_STATUSES:
+                        return  # terminal snapshot — close immediately
+                except Exception:
+                    pass
+
+            # If no snapshot, check DB for terminal state (fallback)
+            db.expire_all()
+            op = op_repo.get_by_id(operation_id)
+            if op and op.status.value in TERMINAL_STATUSES:
+                yield _sse_event(op)
+                return
+
+            # Stream live events until terminal
+            while True:
+                if await request.is_disconnected():
+                    log.info("SSE client disconnected for op %s", operation_id)
+                    return
+
+                msg = await pubsub.get_message(
+                    ignore_subscribe_messages=True, timeout=HEARTBEAT_SECONDS
+                )
+                if msg is None:
+                    yield ": keepalive\n\n"
+                    continue
+
+                data = msg.get("data")
+                if not data:
+                    continue
+
+                yield f"data: {data}\n\n"
+
+                try:
+                    payload = json.loads(data)
+                    if payload.get("status") in TERMINAL_STATUSES:
+                        return
+                except Exception:
+                    pass
+        finally:
+            await pubsub.unsubscribe(channel)
+            await pubsub.aclose()
+            await client.aclose()
+    except Exception as exc:
+        # Redis unavailable — fall back to DB polling (8.6a behavior)
+        log.warning("Redis SSE unavailable, falling back to DB polling: %s", exc)
+        async for event in _db_polling_stream(operation_id, op_repo, request):
+            yield event
+
+
+async def _db_polling_stream(
+    operation_id: int,
+    op_repo: SqlOperationRepository,
+    request: Request,
+) -> AsyncGenerator[str, None]:
+    """Fallback: poll DB every 1s when Redis is down."""
     last_status: str | None = None
-    last_heartbeat = asyncio.get_event_loop().time()
-
     while True:
-        # Check for client disconnect
         if await request.is_disconnected():
-            log.info("SSE client disconnected for op %s", operation_id)
             return
-
-        # Re-fetch the operation (fresh session state)
-        db.expire_all()
         op = op_repo.get_by_id(operation_id)
         if op is None:
             yield _sse_error("not_found", f"Operation {operation_id} not found")
             return
-
-        current_status = op.status.value
-
-        # Send an event if the status changed
-        if current_status != last_status:
+        if op.status.value != last_status:
             yield _sse_event(op)
-            last_status = current_status
-
-            # Terminal state — close the stream
-            if op.status in (OperationStatus.SUCCEEDED, OperationStatus.FAILED):
-                log.info(
-                    "SSE stream closing for op %s: terminal status %s",
-                    operation_id,
-                    current_status,
-                )
+            last_status = op.status.value
+            if op.status.value in TERMINAL_STATUSES:
                 return
-
-        # Heartbeat if no event sent recently
-        now = asyncio.get_event_loop().time()
-        if now - last_heartbeat >= HEARTBEAT_INTERVAL_SECONDS:
-            yield ": keepalive\n\n"
-            last_heartbeat = now
-
-        await asyncio.sleep(POLL_INTERVAL_SECONDS)
+        await asyncio.sleep(1.0)
 
 
 def _sse_event(op: Operation) -> str:
-    """Format an Operation as an SSE data event."""
     payload = {
         "operation_id": op.id,
         "action": op.action,
@@ -118,19 +168,12 @@ def _sse_event(op: Operation) -> str:
 
 
 def _sse_error(code: str, message: str) -> str:
-    """Format an error as an SSE data event."""
-    payload = {"error": {"code": code, "message": message}}
-    return f"data: {json.dumps(payload)}\n\n"
+    return f"data: {json.dumps({'error': {'code': code, 'message': message}})}\n\n"
 
 
 @router.get(
     "/{operation_id}/events",
-    summary="Stream operation progress (SSE)",
-    description=(
-        "Opens a Server-Sent Events stream for the operation. Sends a "
-        "data event on every status change, and a keepalive comment every "
-        "15s. Closes when the operation reaches succeeded/failed."
-    ),
+    summary="Stream operation progress (SSE via Redis pub/sub)",
     responses={
         401: {"model": ErrorEnvelope, "description": "Missing or invalid token"},
         404: {"model": ErrorEnvelope, "description": "Operation not found"},
@@ -142,22 +185,20 @@ async def stream_operation_events(
     db: Session = Depends(get_db_session),
     user: User = Depends(get_current_user),
 ) -> StreamingResponse:
-    # Validate before opening the stream — 404 as a normal HTTP response
     op = SqlOperationRepository(db).get_by_id(operation_id)
     if op is None:
-        raise HTTPException(status_code=404, detail=f"Operation {operation_id} not found")
-
+        raise HTTPException(404, f"Operation {operation_id} not found")
     if op.user_id is not None:
         op_user = SqlUserRepository(db).get_by_id(op.user_id)
         if op_user is None or op_user.organization_id != user.organization_id:
-            raise HTTPException(status_code=404, detail=f"Operation {operation_id} not found")
+            raise HTTPException(404, f"Operation {operation_id} not found")
 
     return StreamingResponse(
         _operation_event_stream(operation_id, db, user, request),
         media_type="text/event-stream",
         headers={
             "Cache-Control": "no-cache",
-            "X-Accel-Buffering": "no",  # disable nginx buffering
+            "X-Accel-Buffering": "no",
             "Connection": "keep-alive",
         },
     )
