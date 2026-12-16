@@ -10,6 +10,7 @@ from app.api.security_headers import SecurityHeadersMiddleware
 from app.api.v1 import router as v1_router
 from app.core.config import settings
 from app.core.logging import configure_logging
+from app.core.telemetry import setup_telemetry
 
 configure_logging()
 
@@ -44,6 +45,8 @@ def create_app() -> FastAPI:
     )
 
     app.add_middleware(SecurityHeadersMiddleware)
+    setup_telemetry()  # no-op unless OTEL_ENABLED=true
+
     app.add_middleware(RequestIDMiddleware)
     register_error_handlers(app)
 
@@ -51,6 +54,10 @@ def create_app() -> FastAPI:
     app.add_route("/metrics", metrics_endpoint, methods=["GET"], include_in_schema=False)
 
     app.include_router(v1_router, prefix=settings.api_v1_prefix)
+
+    from app.core.instrumentation import instrument_app
+
+    instrument_app(app)
 
     @app.get("/health", tags=["meta"], summary="Service health check")
     def health() -> dict[str, str]:
