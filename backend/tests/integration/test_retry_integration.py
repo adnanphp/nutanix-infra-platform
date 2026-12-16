@@ -9,13 +9,25 @@ This test verifies:
   - The task has retry configuration that would work in a real worker
 """
 
+import os
+
 import pytest
 from app.application.errors import UpstreamError
 from app.worker.tasks import create_vm_task
 
-pytestmark = pytest.mark.integration
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.skipif(
+        not os.environ.get("CELERY_BROKER_URL"),
+        reason="requires RabbitMQ (set CELERY_BROKER_URL)",
+    ),
+]
 
 
+@pytest.mark.skipif(
+    not os.environ.get("CELERY_BROKER_URL"),
+    reason="requires RabbitMQ (set CELERY_BROKER_URL)",
+)
 def test_delay_publishes_to_rabbitmq():
     """create_vm_task.delay() publishes to RabbitMQ without error.
 
