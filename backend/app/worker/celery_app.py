@@ -13,13 +13,20 @@ use for retry exhaustion).
 """
 
 import os
+from typing import Any
 
 from celery import Celery
+from celery.signals import worker_process_init
 from kombu import Exchange, Queue  # type: ignore[attr-defined]
+from opentelemetry.instrumentation.celery import CeleryInstrumentor
 
 # Default to localhost for dev; Docker Compose overrides via env
 BROKER_URL = os.environ.get("CELERY_BROKER_URL", "amqp://platform:platform@localhost:5672//")
 RESULT_BACKEND = os.environ.get("CELERY_RESULT_BACKEND", "redis://localhost:6379/1")
+
+# Instrument Celery on the producer side (API process).
+# The consumer side (worker) is instrumented via worker_process_init below.
+CeleryInstrumentor().instrument()
 
 celery_app = Celery(
     "nutanix-platform",
@@ -67,3 +74,24 @@ celery_app.conf.update(
         },
     },
 )
+
+
+@worker_process_init.connect(weak=False)  # type: ignore[misc]
+def _init_otel_in_worker(*args: Any, **kwargs: Any) -> None:
+    """Re-initialize OTel inside each forked Celery worker process.
+
+    The worker forks after Celery starts — the forked child inherits a
+    TracerProvider from the parent process. OTel SDK is singleton-based,
+    so re-running setup in the parent doesn't help. The correct pattern:
+    configure OTel inside worker_process_init so each child gets its
+    own TracerProvider + BatchSpanProcessor.
+    """
+    from app.core import telemetry
+
+    # Reset the singleton flag — the forked child inherited _initialized=True
+    # from the parent, but the child's TracerProvider is a fork copy.
+    telemetry._initialized = False
+    telemetry.setup_telemetry()
+
+    # Re-instrument Celery in the child
+    CeleryInstrumentor().instrument()
