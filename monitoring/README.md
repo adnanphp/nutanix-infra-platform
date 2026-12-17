@@ -43,3 +43,38 @@ the exporter itself is production-pattern (labels, clear(), failure gauge).
 
 ![Grafana — Nutanix Overview](docs/screenshots/grafana-overview.png)
 ![Prometheus — targets](docs/screenshots/prometheus-targets.png)
+
+## Backend Observability (Phase 9)
+
+The monitoring stack now includes the backend application:
+
+### Backend metrics
+
+Scraped from `http://backend:8001/metrics` (job `backend` in `prometheus.yml`):
+
+- HTTP RED: `backend_http_requests_total`, `backend_http_request_duration_seconds`, `backend_http_requests_in_flight`
+- Celery RED: `backend_celery_task_total`, `backend_celery_task_duration_seconds`
+- Circuit breaker: `backend_circuit_breaker_state{service}` (0=CLOSED, 1=HALF-OPEN, 2=OPEN)
+- Business: `backend_vm_operations_total{action,status}`
+
+### Backend dashboard
+
+**Grafana → Backend — Observability** (`/d/backend-observability`)
+
+3 rows:
+1. **Overview — RED Metrics**: request rate, error ratio, latency p50/p95/p99
+2. **Celery Tasks**: task rate by status, task duration p95
+3. **Circuit Breaker**: state stat with value mappings
+
+### Alert rules
+
+`monitoring/prometheus/alerts.yml` — 6 rules loaded via `rule_files`:
+
+- `HighErrorRate` (5xx > 5% for 5m)
+- `HighLatencyP95` (p95 > 1s for 5m)
+- `CeleryTaskFailureRate` (failure > 10% for 5m)
+- `CeleryTaskSlow` (p95 > 30s for 5m)
+- `CircuitBreakerOpen` (state == 2 for 1m)
+- `CircuitBreakerHalfOpen` (state == 1 for 2m)
+
+View firing alerts: http://localhost:9090/alerts

@@ -248,3 +248,59 @@ text
 - Compensation failure → saga `FAILED`
 
 See ADR-009 for the decision rationale.
+
+---
+
+## Phase 9 — Observability (complete)
+
+Three pillars with trace correlation as the key.
+
+### Traces
+
+- OpenTelemetry SDK with OTLP/HTTP export
+- Auto-instrumentation: FastAPI, SQLAlchemy, httpx, Celery
+- **Trace propagation** across API → RabbitMQ → worker → DB
+- Fork-safe worker OTel via `worker_process_init`
+- Disabled by default (`OTEL_ENABLED=false`) — no test overhead
+
+### Metrics
+
+| Metric | Type | Purpose |
+|---|---|---|
+| `backend_http_requests_total` | Counter | Request rate + status |
+| `backend_http_request_duration_seconds` | Histogram | Latency (p50/p95/p99) |
+| `backend_celery_task_total` | Counter | Task rate + status |
+| `backend_celery_task_duration_seconds` | Histogram | Task duration |
+| `backend_circuit_breaker_state` | Gauge | Circuit state (0/1/2) |
+| `backend_vm_operations_total` | Counter | Business metric |
+
+All exposed on `GET /metrics` — scraped by Phase 3 Prometheus.
+
+### Logs
+
+- JSON structured logging
+- **`trace_id` + `span_id` in every log line** (via `trace.get_current_span()`)
+- Grep a `trace_id` → full story from API → worker → DB
+
+### Dashboards
+
+- **Backend — Observability** (`backend-observability` uid)
+- 3 rows: RED Overview, Celery Tasks, Circuit Breaker
+- Provisioned via `monitoring/grafana/dashboards/backend-observability.json`
+
+### Alerts
+
+`monitoring/prometheus/alerts.yml` — 6 rules:
+
+| Alert | Condition | Severity |
+|---|---|---|
+| HighErrorRate | 5xx ratio > 5% for 5m | warning |
+| HighLatencyP95 | p95 > 1s for 5m | warning |
+| CeleryTaskFailureRate | failure ratio > 10% for 5m | warning |
+| CeleryTaskSlow | task p95 > 30s for 5m | warning |
+| CircuitBreakerOpen | state == 2 for 1m | critical |
+| CircuitBreakerHalfOpen | state == 1 for 2m | info |
+
+Validated by `promtool check rules` in CI.
+
+See ADR-010 for the full decision rationale.
