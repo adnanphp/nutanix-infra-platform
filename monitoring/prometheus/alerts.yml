@@ -1,0 +1,90 @@
+# Prometheus alert rules for the backend observability stack.
+# Metrics referenced: backend_* (defined in backend/app/core/metrics.py)
+
+groups:
+  - name: backend.http
+    interval: 30s
+    rules:
+      - alert: HighErrorRate
+        expr: |
+          (
+            sum(rate(backend_http_requests_total{status=~"5.."}[5m]))
+            /
+            clamp_min(sum(rate(backend_http_requests_total[5m])), 0.001)
+          ) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+          service: backend
+        annotations:
+          summary: "High 5xx error rate on backend API"
+          description: "5xx responses exceeded 5% over 5 minutes (current: {{ $value | humanizePercentage }})"
+
+      - alert: HighLatencyP95
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum(rate(backend_http_request_duration_seconds_bucket[5m])) by (le)
+          ) > 1.0
+        for: 5m
+        labels:
+          severity: warning
+          service: backend
+        annotations:
+          summary: "High API latency p95"
+          description: "p95 latency exceeded 1s for 5 minutes (current: {{ $value }}s)"
+
+  - name: backend.celery
+    interval: 30s
+    rules:
+      - alert: CeleryTaskFailureRate
+        expr: |
+          (
+            sum(rate(backend_celery_task_total{status="failure"}[5m]))
+            /
+            clamp_min(sum(rate(backend_celery_task_total[5m])), 0.001)
+          ) > 0.10
+        for: 5m
+        labels:
+          severity: warning
+          service: celery
+        annotations:
+          summary: "Celery task failure rate exceeds 10%"
+          description: "Task failures exceeded 10% over 5 minutes (current: {{ $value | humanizePercentage }})"
+
+      - alert: CeleryTaskSlow
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum(rate(backend_celery_task_duration_seconds_bucket[5m])) by (le, task_name)
+          ) > 30
+        for: 5m
+        labels:
+          severity: warning
+          service: celery
+        annotations:
+          summary: "Celery task p95 duration exceeds 30s"
+          description: "Task {{ $labels.task_name }} p95 exceeded 30s (current: {{ $value }}s)"
+
+  - name: backend.circuit
+    interval: 30s
+    rules:
+      - alert: CircuitBreakerOpen
+        expr: backend_circuit_breaker_state == 2
+        for: 1m
+        labels:
+          severity: critical
+          service: ahv-api
+        annotations:
+          summary: "AHV circuit breaker is OPEN"
+          description: "Circuit breaker for {{ $labels.service }} has been OPEN for 1 minute — AHV calls are failing fast"
+
+      - alert: CircuitBreakerHalfOpen
+        expr: backend_circuit_breaker_state == 1
+        for: 2m
+        labels:
+          severity: info
+          service: ahv-api
+        annotations:
+          summary: "AHV circuit breaker is HALF-OPEN"
+          description: "Circuit breaker for {{ $labels.service }} is probing recovery"

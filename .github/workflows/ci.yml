@@ -88,6 +88,13 @@ jobs:
           done
           curl -fsS http://localhost:9101/metrics | grep -E 'nutanix_(vm_count|vm_power_state)' | head
 
+      - name: Validate Prometheus alert rules
+        run: |
+          docker run --rm --entrypoint promtool \
+            -v "${PWD}/monitoring/prometheus:/etc/prometheus:ro" \
+            prom/prometheus:v2.53.0 \
+            check rules /etc/prometheus/alerts.yml
+
       - name: Wait for Prometheus to scrape
         run: |
           for i in $(seq 1 30); do
