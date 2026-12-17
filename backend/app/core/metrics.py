@@ -1,14 +1,14 @@
 """Prometheus metrics for the backend.
 
-Exposed via the /metrics endpoint. Scraped by Prometheus (see
-monitoring/prometheus/prometheus.yml after session 6.7).
+RED metrics (Rate, Errors, Duration) for HTTP + Celery tasks,
+plus circuit breaker state. Exposed via GET /metrics.
 """
 
 from prometheus_client import Counter, Gauge, Histogram
 
-# Request metrics — labeled by method, path (template), status code
+# --- HTTP metrics (RED) ---
 HTTP_REQUESTS_TOTAL = Counter(
-    "backend_http_requests_total",
+    "backend_http_requests",
     "Total HTTP requests processed",
     ["method", "path", "status"],
 )
@@ -25,9 +25,31 @@ HTTP_REQUESTS_IN_FLIGHT = Gauge(
     "HTTP requests currently being processed",
 )
 
-# Business metrics — derived from the VM domain
+# --- Business metrics ---
 VM_OPERATIONS_TOTAL = Counter(
     "backend_vm_operations_total",
     "Total VM operations performed by the backend",
     ["action", "status"],
+)
+
+# --- Celery task metrics (RED for background jobs) ---
+CELERY_TASK_TOTAL = Counter(
+    "backend_celery_task",
+    "Total Celery tasks executed",
+    ["task_name", "status"],
+)
+
+CELERY_TASK_DURATION_SECONDS = Histogram(
+    "backend_celery_task_duration_seconds",
+    "Celery task execution duration in seconds",
+    ["task_name"],
+    buckets=(0.01, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0, 30.0),
+)
+
+# --- Circuit breaker state ---
+# 0 = CLOSED, 1 = HALF_OPEN, 2 = OPEN
+CIRCUIT_BREAKER_STATE = Gauge(
+    "backend_circuit_breaker_state",
+    "Circuit breaker state (0=closed, 1=half_open, 2=open)",
+    ["service"],
 )

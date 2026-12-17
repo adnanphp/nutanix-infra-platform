@@ -6,13 +6,19 @@ HALF-OPEN → CLOSED on success, OPEN on failure.
 
 Fail-fast: when OPEN, calls raise CircuitOpenError immediately —
 no network call, no timeout wait.
+
+State changes update the backend_circuit_breaker_state Prometheus
+gauge (0=closed, 1=half_open, 2=open) for observability.
 """
 
+import contextlib
 import logging
 import time
 from collections.abc import Callable
 from enum import StrEnum
 from typing import Any, TypeVar
+
+from app.core.metrics import CIRCUIT_BREAKER_STATE
 
 log = logging.getLogger(__name__)
 
@@ -32,6 +38,19 @@ class CircuitOpenError(Exception):
         self.service = service
         self.retry_after = retry_after
         super().__init__(f"Circuit breaker OPEN for {service} — retry after {retry_after:.1f}s")
+
+
+_STATE_VALUE = {
+    CircuitState.CLOSED: 0,
+    CircuitState.HALF_OPEN: 1,
+    CircuitState.OPEN: 2,
+}
+
+
+def _update_state_metric(service: str, state: CircuitState) -> None:
+    """Update the circuit breaker state gauge (best-effort)."""
+    with contextlib.suppress(Exception):
+        CIRCUIT_BREAKER_STATE.labels(service=service).set(_STATE_VALUE[state])
 
 
 class CircuitBreaker:
@@ -69,6 +88,7 @@ class CircuitBreaker:
             if elapsed >= self.cooldown_seconds:
                 self._state = CircuitState.HALF_OPEN
                 self._half_open_calls = 0
+                _update_state_metric(self.service, self._state)
                 log.info("circuit %s: OPEN → HALF_OPEN (cooldown elapsed)", self.service)
 
     def call(self, fn: Callable[..., T], *args: Any, **kwargs: Any) -> T:
@@ -100,6 +120,7 @@ class CircuitBreaker:
         self._failure_count = 0
         self._opened_at = None
         self._half_open_calls = 0
+        _update_state_metric(self.service, self._state)
 
     def _on_failure(self, exc: Exception) -> None:
         self._failure_count += 1
@@ -111,6 +132,7 @@ class CircuitBreaker:
             )
             self._state = CircuitState.OPEN
             self._opened_at = time.monotonic()
+            _update_state_metric(self.service, self._state)
             return
 
         if self._failure_count >= self.failure_threshold:
@@ -122,3 +144,4 @@ class CircuitBreaker:
                 )
             self._state = CircuitState.OPEN
             self._opened_at = time.monotonic()
+            _update_state_metric(self.service, self._state)

@@ -58,7 +58,7 @@ celery_app.conf.update(
     # Result expiry
     result_expires=24 * 3600,
     # Task discovery
-    imports=["app.worker.tasks"],
+    imports=["app.worker.tasks", "app.worker.metrics"],
     # Queues: main + dead letter
     task_queues=(
         Queue("celery", routing_key="celery"),  # type: ignore[no-untyped-call]
