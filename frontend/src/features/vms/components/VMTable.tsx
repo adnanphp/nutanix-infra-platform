@@ -1,3 +1,4 @@
+import { Link } from "react-router"
 import {
   Table,
   TableBody,
@@ -36,7 +37,11 @@ export function VMTable({ vms }: { vms: VM[] }) {
         <TableBody>
           {vms.map((vm) => (
             <TableRow key={vm.id}>
-              <TableCell className="font-medium">{vm.name}</TableCell>
+              <TableCell className="font-medium">
+                <Link to={`/vms/${vm.id}`} className="hover:underline">
+                  {vm.name}
+                </Link>
+              </TableCell>
               <TableCell>
                 <PowerStateBadge state={vm.power_state} />
               </TableCell>
