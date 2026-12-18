@@ -1,0 +1,105 @@
+{
+  "common": {
+    "retry": "Réessayer",
+    "loading": "Chargement...",
+    "clearFilters": "Effacer les filtres",
+    "back": "Retour",
+    "cancel": "Annuler",
+    "confirm": "Confirmer"
+  },
+  "nav": {
+    "vms": "Machines virtuelles",
+    "operations": "Opérations",
+    "events": "Événements"
+  },
+  "vms": {
+    "title": "Machines virtuelles",
+    "count_one": "{{count}} VM",
+    "count_other": "{{count}} VMs",
+    "filter": {
+      "namePlaceholder": "Filtrer par nom...",
+      "allStates": "Tous les états"
+    },
+    "detail": {
+      "back": "← Retour aux VMs",
+      "id": "ID",
+      "externalId": "ID externe",
+      "cluster": "Cluster",
+      "organization": "Organisation",
+      "memory": "Mémoire",
+      "cpu": "CPU",
+      "created": "Créé le",
+      "notFound": "VM introuvable"
+    },
+    "create": {
+      "title": "Créer une VM",
+      "name": "Nom",
+      "memory": "Mémoire (Mio)",
+      "sockets": "Sockets",
+      "cores": "Cœurs par socket",
+      "submit": "Créer",
+      "success": "VM créée",
+      "successDesc": "Opération #{{opId}}",
+      "error": "Échec de la création"
+    },
+    "power": {
+      "on": "Allumer",
+      "off": "Éteindre",
+      "restart": "Redémarrer",
+      "success": "État d'alimentation modifié",
+      "error": "Échec de l'opération d'alimentation"
+    },
+    "delete": {
+      "button": "Supprimer",
+      "confirm": "Supprimer la VM « {{name}} » ?",
+      "success": "VM supprimée",
+      "error": "Échec de la suppression"
+    }
+  },
+  "operations": {
+    "title": "Opérations",
+    "subtitle": "Suivez une opération asynchrone par ID — mises à jour en direct via SSE.",
+    "placeholder": "ID d'opération",
+    "track": "Suivre",
+    "connected": "SSE connecté",
+    "polling": "Interrogation",
+    "sseError": "Erreur SSE : {{message}} — repli sur l'interrogation.",
+    "loadError": "Échec du chargement de l'opération",
+    "waiting": "En attente des données de l'opération...",
+    "fields": {
+      "operation": "Opération",
+      "status": "Statut",
+      "action": "Action",
+      "vm": "VM",
+      "message": "Message",
+      "result": "Résultat"
+    }
+  },
+  "events": {
+    "title": "Événements",
+    "subtitle": "Piste d'audit des changements d'état des VM (journal d'événements outbox).",
+    "filter": {
+      "all": "Tous les événements",
+      "vmCreated": "vm.created",
+      "vmPoweredOn": "vm.powered_on",
+      "vmPoweredOff": "vm.powered_off",
+      "vmRestarted": "vm.restarted",
+      "vmDeleted": "vm.deleted"
+    },
+    "empty": "Aucun événement enregistré.",
+    "columns": {
+      "id": "ID",
+      "eventType": "Type d'événement",
+      "created": "Créé le",
+      "published": "Publié le",
+      "attempts": "Tentatives",
+      "payload": "Charge utile"
+    },
+    "pending": "en attente"
+  },
+  "theme": {
+    "light": "Clair",
+    "dark": "Sombre",
+    "system": "Système"
+  }
+}

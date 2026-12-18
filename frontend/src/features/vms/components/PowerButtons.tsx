@@ -3,19 +3,21 @@ import { Button } from "@/components/ui/button"
 import { usePowerVM } from "@/features/vms/api"
 import { ApiError } from "@/lib/api"
 import type { VM } from "@/features/vms/types"
+import { useTranslation } from "react-i18next"
 
 export function PowerButtons({ vm }: { vm: VM }) {
+  const { t } = useTranslation()
   const power = usePowerVM()
 
   function act(action: "on" | "off" | "restart") {
     power.mutate(
       { id: vm.id, action },
       {
-        onSuccess: () => toast.success(`${vm.name}: ${action}`),
+        onSuccess: () => toast.success(t("vms.power.success"), { description: `${vm.name}: ${action}` }),
         onError: (err) => {
           const msg =
             err instanceof ApiError ? `${err.code}: ${err.message}` : "Unknown error"
-          toast.error(msg)
+          toast.error(t("vms.power.error"), { description: msg })
         },
       }
     )

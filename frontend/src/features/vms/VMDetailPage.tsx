@@ -1,6 +1,7 @@
 import { useParams, Link } from "react-router"
 import { useVM } from "@/features/vms/api"
 import { PowerStateBadge } from "@/features/vms/components/PowerStateBadge"
+import { Skeleton } from "@/components/ui/skeleton"
 import { PowerButtons } from "@/features/vms/components/PowerButtons"
 import { DeleteVMButton } from "@/features/vms/components/DeleteVMButton"
 import { ApiError } from "@/lib/api"
@@ -11,7 +12,16 @@ export function VMDetailPage() {
   const { data: vm, isLoading, error } = useVM(vmId)
 
   if (isLoading) {
-    return <p className="text-muted-foreground">Loading VM...</p>
+    return (
+      <div className="grid grid-cols-2 gap-4 rounded-md border p-4">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <div key={i} className="space-y-1">
+            <Skeleton className="h-3 w-20" />
+            <Skeleton className="h-4 w-32" />
+          </div>
+        ))}
+      </div>
+    )
   }
 
   if (error || !vm) {

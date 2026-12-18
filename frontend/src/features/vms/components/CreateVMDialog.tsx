@@ -13,8 +13,10 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useCreateVM } from "@/features/vms/api"
 import { ApiError } from "@/lib/api"
+import { useTranslation } from "react-i18next"
 
 export function CreateVMDialog() {
+  const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const [name, setName] = useState("")
   const [clusterId, setClusterId] = useState("mock-cluster-001")
@@ -44,14 +46,16 @@ export function CreateVMDialog() {
       },
       {
         onSuccess: (data) => {
-          toast.success(`VM create enqueued — operation #${data.operation_id}`)
+          toast.success(t("vms.create.success"), {
+          description: t("vms.create.successDesc", { opId: data.operation_id }),
+        })
           resetForm()
           setOpen(false)
         },
         onError: (err) => {
           const msg =
             err instanceof ApiError ? `${err.code}: ${err.message}` : "Unknown error"
-          toast.error(msg)
+          toast.error(t("vms.create.error"), { description: msg })
         },
       }
     )

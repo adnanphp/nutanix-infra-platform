@@ -13,17 +13,19 @@ import {
 import { Button } from "@/components/ui/button"
 import { useDeleteVM } from "@/features/vms/api"
 import { ApiError } from "@/lib/api"
+import { useTranslation } from "react-i18next"
 
 export function DeleteVMButton({ vmId, vmName }: { vmId: number; vmName: string }) {
+  const { t } = useTranslation()
   const del = useDeleteVM()
 
   function handleDelete() {
     del.mutate(vmId, {
-      onSuccess: () => toast.success(`Deleted ${vmName}`),
+      onSuccess: () => toast.success(t("vms.delete.success"), { description: vmName }),
       onError: (err) => {
         const msg =
           err instanceof ApiError ? `${err.code}: ${err.message}` : "Unknown error"
-        toast.error(msg)
+        toast.error(t("vms.delete.error"), { description: msg })
       },
     })
   }

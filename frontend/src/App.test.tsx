@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { MainLayout } from "@/components/layout/MainLayout"
 import { DashboardPage } from "@/features/dashboard/DashboardPage"
 import { VMsPage } from "@/features/vms/VMsPage"
+import i18n from "@/i18n"
 
 function makeTestRouter(initialPath = "/") {
   return createMemoryRouter(
@@ -31,6 +32,10 @@ function renderWithProviders(router: ReturnType<typeof makeTestRouter>) {
     </QueryClientProvider>
   )
 }
+
+beforeAll(async () => {
+  await i18n.changeLanguage("en")
+})
 
 describe("MainLayout", () => {
   it("renders the platform heading and navigation", () => {

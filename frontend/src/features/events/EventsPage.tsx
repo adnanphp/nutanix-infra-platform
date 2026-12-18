@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { useTranslation } from "react-i18next"
 import { useEvents } from "@/features/events/api"
 import {
   Table,
@@ -9,38 +10,38 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
+import { Skeleton } from "@/components/ui/skeleton"
 import { ApiError } from "@/lib/api"
 
-const EVENT_TYPE_OPTIONS = [
-  { value: "", label: "All events" },
-  { value: "vm.created", label: "vm.created" },
-  { value: "vm.powered_on", label: "vm.powered_on" },
-  { value: "vm.powered_off", label: "vm.powered_off" },
-  { value: "vm.restarted", label: "vm.restarted" },
-  { value: "vm.deleted", label: "vm.deleted" },
-]
-
 export function EventsPage() {
+  const { t } = useTranslation()
   const [eventType, setEventType] = useState<string | undefined>()
   const { data, isLoading, error, refetch } = useEvents({
     event_type: eventType,
   })
 
+  const eventTypeOptions = [
+    { value: "", label: t("events.filter.all") },
+    { value: "vm.created", label: t("events.filter.vmCreated") },
+    { value: "vm.powered_on", label: t("events.filter.vmPoweredOn") },
+    { value: "vm.powered_off", label: t("events.filter.vmPoweredOff") },
+    { value: "vm.restarted", label: t("events.filter.vmRestarted") },
+    { value: "vm.deleted", label: t("events.filter.vmDeleted") },
+  ]
+
   return (
     <div>
       <div className="mb-6 flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold">Events</h2>
-          <p className="text-sm text-muted-foreground">
-            Audit trail of VM state changes (outbox event log).
-          </p>
+          <h2 className="text-2xl font-bold">{t("events.title")}</h2>
+          <p className="text-sm text-muted-foreground">{t("events.subtitle")}</p>
         </div>
         <select
           value={eventType ?? ""}
           onChange={(e) => setEventType(e.target.value || undefined)}
           className="rounded-md border px-3 py-2 text-sm"
         >
-          {EVENT_TYPE_OPTIONS.map((opt) => (
+          {eventTypeOptions.map((opt) => (
             <option key={opt.value} value={opt.value}>
               {opt.label}
             </option>
@@ -48,7 +49,20 @@ export function EventsPage() {
         </select>
       </div>
 
-      {isLoading && <p className="text-muted-foreground">Loading events...</p>}
+      {isLoading && !data && (
+        <div className="rounded-md border">
+          <div className="space-y-3 p-4">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <div key={i} className="flex items-center gap-4">
+                <Skeleton className="h-4 w-8" />
+                <Skeleton className="h-4 w-24" />
+                <Skeleton className="h-4 w-32" />
+                <Skeleton className="h-4 w-16" />
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {error && (
         <div className="rounded-md border border-destructive/50 p-4 text-sm text-destructive">
@@ -56,13 +70,13 @@ export function EventsPage() {
             ? `${error.code}: ${error.message}`
             : "Failed to load events"}
           <button onClick={() => refetch()} className="ml-2 underline">
-            Retry
+            {t("common.retry")}
           </button>
         </div>
       )}
 
       {data && data.total === 0 && (
-        <p className="text-muted-foreground">No events recorded yet.</p>
+        <p className="text-muted-foreground">{t("events.empty")}</p>
       )}
 
       {data && data.total > 0 && (
@@ -70,12 +84,12 @@ export function EventsPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>ID</TableHead>
-                <TableHead>Event type</TableHead>
-                <TableHead>Created</TableHead>
-                <TableHead>Published</TableHead>
-                <TableHead>Attempts</TableHead>
-                <TableHead>Payload</TableHead>
+                <TableHead>{t("events.columns.id")}</TableHead>
+                <TableHead>{t("events.columns.eventType")}</TableHead>
+                <TableHead>{t("events.columns.created")}</TableHead>
+                <TableHead>{t("events.columns.published")}</TableHead>
+                <TableHead>{t("events.columns.attempts")}</TableHead>
+                <TableHead>{t("events.columns.payload")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -91,7 +105,7 @@ export function EventsPage() {
                   <TableCell className="text-xs">
                     {evt.published_at
                       ? new Date(evt.published_at).toLocaleString()
-                      : "pending"}
+                      : t("events.pending")}
                   </TableCell>
                   <TableCell>{evt.attempts}</TableCell>
                   <TableCell>

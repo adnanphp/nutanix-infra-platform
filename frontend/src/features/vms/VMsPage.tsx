@@ -1,11 +1,14 @@
 import { useState } from "react"
+import { useTranslation } from "react-i18next"
 import { useVMs } from "@/features/vms/api"
 import { CreateVMDialog } from "@/features/vms/components/CreateVMDialog"
 import { VMTable } from "@/features/vms/components/VMTable"
 import { VMFilterBar } from "@/features/vms/components/VMFilterBar"
+import { Skeleton } from "@/components/ui/skeleton"
 import { ApiError } from "@/lib/api"
 
 export function VMsPage() {
+  const { t } = useTranslation()
   const [powerState, setPowerState] = useState<string | undefined>()
   const [name, setName] = useState<string | undefined>()
 
@@ -18,9 +21,9 @@ export function VMsPage() {
     <div>
       <div className="mb-6 flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold">Virtual Machines</h2>
+          <h2 className="text-2xl font-bold">{t("vms.title")}</h2>
           <p className="text-sm text-muted-foreground">
-            {data ? `${data.total} VM${data.total === 1 ? "" : "s"}` : "Loading..."}
+            {data ? t("vms.count", { count: data.total }) : t("common.loading")}
           </p>
         </div>
         <CreateVMDialog />
@@ -37,9 +40,18 @@ export function VMsPage() {
         }}
       />
 
-      {isLoading && (
-        <div className="rounded-md border p-8 text-center text-muted-foreground">
-          Loading VMs...
+      {isLoading && !data && (
+        <div className="rounded-md border">
+          <div className="space-y-3 p-4">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <div key={i} className="flex items-center gap-4">
+                <Skeleton className="h-4 w-32" />
+                <Skeleton className="h-4 w-16" />
+                <Skeleton className="h-4 w-24" />
+                <Skeleton className="ml-auto h-8 w-20" />
+              </div>
+            ))}
+          </div>
         </div>
       )}
 

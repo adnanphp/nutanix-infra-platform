@@ -1,0 +1,105 @@
+{
+  "common": {
+    "retry": "Retry",
+    "loading": "Loading...",
+    "clearFilters": "Clear filters",
+    "back": "Back",
+    "cancel": "Cancel",
+    "confirm": "Confirm"
+  },
+  "nav": {
+    "vms": "Virtual Machines",
+    "operations": "Operations",
+    "events": "Events"
+  },
+  "vms": {
+    "title": "Virtual Machines",
+    "count_one": "{{count}} VM",
+    "count_other": "{{count}} VMs",
+    "filter": {
+      "namePlaceholder": "Filter by name...",
+      "allStates": "All states"
+    },
+    "detail": {
+      "back": "← Back to VMs",
+      "id": "ID",
+      "externalId": "External ID",
+      "cluster": "Cluster",
+      "organization": "Organization",
+      "memory": "Memory",
+      "cpu": "CPU",
+      "created": "Created",
+      "notFound": "VM not found"
+    },
+    "create": {
+      "title": "Create VM",
+      "name": "Name",
+      "memory": "Memory (MiB)",
+      "sockets": "Sockets",
+      "cores": "Cores per socket",
+      "submit": "Create",
+      "success": "VM created",
+      "successDesc": "Operation #{{opId}}",
+      "error": "Create failed"
+    },
+    "power": {
+      "on": "Power on",
+      "off": "Power off",
+      "restart": "Restart",
+      "success": "Power state changed",
+      "error": "Power operation failed"
+    },
+    "delete": {
+      "button": "Delete",
+      "confirm": "Delete VM \"{{name}}\"?",
+      "success": "VM deleted",
+      "error": "Delete failed"
+    }
+  },
+  "operations": {
+    "title": "Operations",
+    "subtitle": "Track an async operation by ID — live updates via SSE.",
+    "placeholder": "Operation ID",
+    "track": "Track",
+    "connected": "SSE connected",
+    "polling": "Polling",
+    "sseError": "SSE error: {{message}} — falling back to polling.",
+    "loadError": "Failed to load operation",
+    "waiting": "Waiting for operation data...",
+    "fields": {
+      "operation": "Operation",
+      "status": "Status",
+      "action": "Action",
+      "vm": "VM",
+      "message": "Message",
+      "result": "Result"
+    }
+  },
+  "events": {
+    "title": "Events",
+    "subtitle": "Audit trail of VM state changes (outbox event log).",
+    "filter": {
+      "all": "All events",
+      "vmCreated": "vm.created",
+      "vmPoweredOn": "vm.powered_on",
+      "vmPoweredOff": "vm.powered_off",
+      "vmRestarted": "vm.restarted",
+      "vmDeleted": "vm.deleted"
+    },
+    "empty": "No events recorded yet.",
+    "columns": {
+      "id": "ID",
+      "eventType": "Event type",
+      "created": "Created",
+      "published": "Published",
+      "attempts": "Attempts",
+      "payload": "Payload"
+    },
+    "pending": "pending"
+  },
+  "theme": {
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System"
+  }
+}

@@ -2,6 +2,11 @@ import { render, screen } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { EventsPage } from "./EventsPage"
+import i18n from "@/i18n"
+
+beforeAll(async () => {
+  await i18n.changeLanguage("en")
+})
 
 describe("EventsPage", () => {
   it("renders heading and filter", () => {
