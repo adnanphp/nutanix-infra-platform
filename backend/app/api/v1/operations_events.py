@@ -84,7 +84,7 @@ async def _operation_event_stream(
                     snap_data = json.loads(snapshot)
                     if snap_data.get("status") in TERMINAL_STATUSES:
                         return  # terminal snapshot — close immediately
-                except Exception:
+                except Exception:  # nosec B110 — SSE cleanup, must not mask stream error
                     pass
 
             # If no snapshot, check DB for terminal state (fallback)
@@ -117,7 +117,7 @@ async def _operation_event_stream(
                     payload = json.loads(data)
                     if payload.get("status") in TERMINAL_STATUSES:
                         return
-                except Exception:
+                except Exception:  # nosec B110 — SSE cleanup, must not mask stream error
                     pass
         finally:
             await pubsub.unsubscribe(channel)

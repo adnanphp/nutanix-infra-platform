@@ -91,10 +91,10 @@ def create_vm(
     op_repo = service._ops
     if x_idempotency_key:
         # user.id is None only for unsaved users — authenticated users always have one
-        assert user.id is not None
+        assert user.id is not None  # nosec B101 — authenticated users always have an id
         existing = op_repo.get_by_idempotency_key(user.id, x_idempotency_key)
         if existing is not None:
-            assert existing.id is not None
+            assert existing.id is not None  # nosec B101 — persisted operation always has an id
             return AcceptedResponse(
                 operation_id=existing.id,
                 status=existing.status.value,
@@ -119,7 +119,7 @@ def create_vm(
         idempotency_key=x_idempotency_key,
     )
     saved = op_repo.add(op)
-    assert saved.id is not None
+    assert saved.id is not None  # nosec B101 — saved operation always has an id
 
     # Enqueue the worker task
     # In test environment, run the task synchronously so tests don't need a worker.

@@ -83,10 +83,10 @@ class AuthService:
             if self._orgs.get_by_name(organization_name) is not None:
                 raise AuthError(f"organization {organization_name} already exists")
             new_org = self._orgs.add(Organization(name=organization_name))
-            assert new_org.id is not None
+            assert new_org.id is not None  # nosec B101 — flushed org always has an id
             org_id = new_org.id
         else:
-            assert organization_id is not None
+            assert organization_id is not None  # nosec B101 — validated above
             existing = self._orgs.get_by_id(organization_id)
             if existing is None or existing.id is None:
                 raise OrganizationNotFoundError(f"organization {organization_id} not found")
@@ -110,7 +110,7 @@ class AuthService:
         if not self._hasher.verify(password, user.password_hash):
             raise InvalidCredentialsError("invalid email or password")
 
-        assert user.id is not None
+        assert user.id is not None  # nosec B101 — persisted user always has an id
         tokens = TokenPair(
             access_token=self._codec.encode_access_token(
                 user_id=user.id,
@@ -132,7 +132,7 @@ class AuthService:
         if user is None or not user.is_active:
             raise InvalidRefreshTokenError("user not found or inactive")
 
-        assert user.id is not None
+        assert user.id is not None  # nosec B101 — persisted user always has an id
         return TokenPair(
             access_token=self._codec.encode_access_token(
                 user_id=user.id,
