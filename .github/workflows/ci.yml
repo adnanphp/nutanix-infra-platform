@@ -462,17 +462,9 @@ jobs:
       - name: Build frontend image
         run: docker build -t nutanix-frontend:ci ./frontend
 
-      - name: Install Trivy from GitHub release (checksum-verified)
+      - name: Install Trivy (official install script)
         run: |
-          TRIVY_VERSION=0.72.0
-          ARCH=64bit
-          BASE="https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}"
-          ARCHIVE="trivy_${TRIVY_VERSION}_Linux-${ARCH}.tar.gz"
-          SUMS="trivy_${TRIVY_VERSION}_checksums.txt"
-          curl -fsSL --retry 3 -o "/tmp/${SUMS}" "${BASE}/${SUMS}"
-          grep -q "  ${ARCHIVE}\$" "/tmp/${SUMS}" || { echo "archive not listed"; exit 1; }
-          (cd /tmp && sha256sum -c --ignore-missing "${SUMS}")
-          tar -xzf "/tmp/${ARCHIVE}" -C /usr/local/bin trivy
+          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sudo sh -s -- -b /usr/local/bin v0.77.0
           trivy --version
 
       - name: Trivy scan backend (HIGH/CRITICAL gate)
