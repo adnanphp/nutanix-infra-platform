@@ -1,9 +1,0 @@
-vulnerabilities:
-  - id: CVE-2025-47273
-    purls:
-      - pkg:pypi/setuptools@70.3.0
-    statement: >-
-      pip 26.x vendors setuptools 70.3.0 in pip/_vendor/bom.cdx.json.
-      The vulnerable setuptools.package_index module is absent from
-      pip's vendored tree (pip retains only pkg_resources).
-    expired_at: 2027-03-31

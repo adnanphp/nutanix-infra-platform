@@ -5,7 +5,7 @@ WORKDIR /app
 FROM base AS deps
 RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
 COPY pyproject.toml ./
-RUN pip install --upgrade pip && pip install -e ".[dev]"
+RUN pip install --upgrade pip && pip install -e ".[dev]" && rm -f /usr/local/lib/python3.12/site-packages/pip/_vendor/bom.cdx.json
 
 FROM deps AS runtime
 RUN useradd --create-home --uid 1000 appuser
