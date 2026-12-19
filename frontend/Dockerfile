@@ -1,13 +1,18 @@
 FROM node:22-alpine AS builder
 WORKDIR /app
+ENV NPM_CONFIG_FETCH_RETRIES=5 \
+    NPM_CONFIG_FETCH_RETRY_FACTOR=2 \
+    NPM_CONFIG_FETCH_RETRY_MINTIMEOUT=20000 \
+    NPM_CONFIG_FETCH_RETRY_MAXTIMEOUT=120000 \
+    NPM_CONFIG_REGISTRY=${NPM_REGISTRY:-https://registry.npmjs.org/}
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 COPY . .
 ARG VITE_API_URL=""
 ENV VITE_API_URL=${VITE_API_URL}
 RUN npm run build
 
-FROM nginx:1.27-alpine AS runtime
+FROM nginx:1.29-alpine AS runtime
 RUN adduser -D -u 1000 appuser \
     && mkdir -p /var/cache/nginx/client_temp /var/cache/nginx/proxy_temp /var/log/nginx /usr/share/nginx/html \
     && chown -R appuser:appuser /var/cache/nginx /var/log/nginx /usr/share/nginx/html
