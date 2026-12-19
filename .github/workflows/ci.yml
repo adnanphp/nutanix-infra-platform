@@ -470,7 +470,6 @@ jobs:
           exit-code: '1'
           ignore-unfixed: true
           version: v0.72.0
-          version: v0.72.0
 
       - name: Trivy scan frontend (HIGH/CRITICAL gate)
         uses: aquasecurity/trivy-action@v0.32.0
@@ -479,7 +478,6 @@ jobs:
           severity: HIGH,CRITICAL
           exit-code: '1'
           ignore-unfixed: true
-          version: v0.72.0
           version: v0.72.0
 
   bandit-scan:
