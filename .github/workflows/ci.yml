@@ -469,10 +469,10 @@ jobs:
           trivy --version
 
       - name: Trivy scan backend (HIGH/CRITICAL gate)
-        run: trivy image --severity HIGH,CRITICAL --exit-code 1 --ignore-unfixed --ignorefile .trivyignore.yaml nutanix-backend:ci
+        run: trivy image --severity HIGH,CRITICAL --exit-code 1 --ignore-unfixed nutanix-backend:ci
 
       - name: Trivy scan frontend (HIGH/CRITICAL gate)
-        run: trivy image --severity HIGH,CRITICAL --exit-code 1 --ignore-unfixed --ignorefile .trivyignore.yaml nutanix-frontend:ci
+        run: trivy image --severity HIGH,CRITICAL --exit-code 1 --ignore-unfixed nutanix-frontend:ci
 
   bandit-scan:
     name: security / bandit static analysis
