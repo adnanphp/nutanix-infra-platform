@@ -462,23 +462,24 @@ jobs:
       - name: Build frontend image
         run: docker build -t nutanix-frontend:ci ./frontend
 
+      - name: Install Trivy from GitHub release (checksum-verified)
+        run: |
+          TRIVY_VERSION=0.72.0
+          ARCH=64bit
+          BASE="https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}"
+          ARCHIVE="trivy_${TRIVY_VERSION}_Linux-${ARCH}.tar.gz"
+          SUMS="trivy_${TRIVY_VERSION}_checksums.txt"
+          curl -fsSL --retry 3 -o "/tmp/${SUMS}" "${BASE}/${SUMS}"
+          grep -q "  ${ARCHIVE}\$" "/tmp/${SUMS}" || { echo "archive not listed"; exit 1; }
+          (cd /tmp && sha256sum -c --ignore-missing "${SUMS}")
+          tar -xzf "/tmp/${ARCHIVE}" -C /usr/local/bin trivy
+          trivy --version
+
       - name: Trivy scan backend (HIGH/CRITICAL gate)
-        uses: aquasecurity/trivy-action@v0.32.0
-        with:
-          image-ref: nutanix-backend:ci
-          severity: HIGH,CRITICAL
-          exit-code: '1'
-          ignore-unfixed: true
-          version: v0.72.0
+        run: trivy image --severity HIGH,CRITICAL --exit-code 1 --ignore-unfixed nutanix-backend:ci
 
       - name: Trivy scan frontend (HIGH/CRITICAL gate)
-        uses: aquasecurity/trivy-action@v0.32.0
-        with:
-          image-ref: nutanix-frontend:ci
-          severity: HIGH,CRITICAL
-          exit-code: '1'
-          ignore-unfixed: true
-          version: v0.72.0
+        run: trivy image --severity HIGH,CRITICAL --exit-code 1 --ignore-unfixed nutanix-frontend:ci
 
   bandit-scan:
     name: security / bandit static analysis
@@ -572,10 +573,22 @@ jobs:
       - name: Install locust
         run: pip install locust
 
+      - name: Verify ahv-api reachable from backend
+        run: |
+          curl -fsS http://localhost:8000/health || { echo "ahv-api not reachable"; exit 1; }
+
       - name: Run locust smoke (10 users, 30s)
         run: |
           locust -f loadtest/locustfile.py --host http://localhost:8001 \
             --headless -u 10 -r 2 --run-time 30s --exit-code-on-error 1
+
+      - name: Dump backend logs on failure
+        if: failure()
+        run: |
+          echo "=== backend log ==="
+          tail -100 /tmp/backend.log 2>/dev/null || echo "no backend log"
+          echo "=== ahv-api log ==="
+          docker logs nutanix-infra-platform-ahv-api-1 2>/dev/null | tail -50 || echo "no ahv log"
 
   contract-tests:
     name: contracts / pact consumer + provider
