@@ -463,20 +463,24 @@ jobs:
         run: docker build -t nutanix-frontend:ci ./frontend
 
       - name: Trivy scan backend (HIGH/CRITICAL gate)
-        uses: aquasecurity/trivy-action@v0.28.0
+        uses: aquasecurity/trivy-action@v0.32.0
         with:
           image-ref: nutanix-backend:ci
           severity: HIGH,CRITICAL
           exit-code: '1'
           ignore-unfixed: true
+          version: v0.72.0
+          version: v0.72.0
 
       - name: Trivy scan frontend (HIGH/CRITICAL gate)
-        uses: aquasecurity/trivy-action@v0.28.0
+        uses: aquasecurity/trivy-action@v0.32.0
         with:
           image-ref: nutanix-frontend:ci
           severity: HIGH,CRITICAL
           exit-code: '1'
           ignore-unfixed: true
+          version: v0.72.0
+          version: v0.72.0
 
   bandit-scan:
     name: security / bandit static analysis
@@ -516,6 +520,17 @@ jobs:
           --health-interval 5s
           --health-timeout 3s
           --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+      rabbitmq:
+        image: rabbitmq:3.13-alpine
+        env:
+          RABBITMQ_DEFAULT_USER: platform
+          RABBITMQ_DEFAULT_PASS: platform
+        ports:
+          - 5672:5672
     env:
       DATABASE_URL: postgresql+psycopg://platform:platform@localhost:5432/platform
       ENVIRONMENT: test
@@ -533,6 +548,9 @@ jobs:
         run: |
           pip install -e ".[dev]"
           alembic upgrade head
+
+      - name: Build ahv-api image
+        run: docker build -t nutanix-infra-platform-ahv-api:latest ./ahv-automation
 
       - name: Start backend
         working-directory: backend
