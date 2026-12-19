@@ -10,7 +10,8 @@
   "nav": {
     "vms": "Virtual Machines",
     "operations": "Operations",
-    "events": "Events"
+    "events": "Events",
+    "metrics": "Metrics"
   },
   "vms": {
     "title": "Virtual Machines",
@@ -101,5 +102,12 @@
     "light": "Light",
     "dark": "Dark",
     "system": "System"
+  },
+  "metrics": {
+    "title": "Metrics",
+    "subtitle": "VM, event, and operation activity at a glance.",
+    "vmByState": "VMs by power state",
+    "eventsOverTime": "Events over time",
+    "operationsOverTime": "Operations over time"
   }
 }

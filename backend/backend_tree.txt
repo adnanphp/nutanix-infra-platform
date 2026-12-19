@@ -1,0 +1,306 @@
+.
+├── alembic.ini
+├── app
+│   ├── api
+│   │   ├── errors.py
+│   │   ├── __init__.py
+│   │   ├── main.py
+│   │   ├── metrics.py
+│   │   ├── middleware.py
+│   │   ├── __pycache__
+│   │   │   ├── errors.cpython-312.pyc
+│   │   │   ├── __init__.cpython-312.pyc
+│   │   │   ├── main.cpython-312.pyc
+│   │   │   ├── metrics.cpython-312.pyc
+│   │   │   ├── middleware.cpython-312.pyc
+│   │   │   └── security_headers.cpython-312.pyc
+│   │   ├── security_headers.py
+│   │   └── v1
+│   │       ├── auth_deps.py
+│   │       ├── auth.py
+│   │       ├── deps.py
+│   │       ├── events.py
+│   │       ├── __init__.py
+│   │       ├── operations_events.py
+│   │       ├── operations.py
+│   │       ├── __pycache__
+│   │       │   ├── auth.cpython-312.pyc
+│   │       │   ├── auth_deps.cpython-312.pyc
+│   │       │   ├── deps.cpython-312.pyc
+│   │       │   ├── events.cpython-312.pyc
+│   │       │   ├── __init__.cpython-312.pyc
+│   │       │   ├── operations.cpython-312.pyc
+│   │       │   ├── operations_events.cpython-312.pyc
+│   │       │   ├── router.cpython-312.pyc
+│   │       │   └── vms.cpython-312.pyc
+│   │       ├── router.py
+│   │       ├── schemas
+│   │       │   ├── auth.py
+│   │       │   ├── error.py
+│   │       │   ├── operation.py
+│   │       │   ├── __pycache__
+│   │       │   │   ├── auth.cpython-312.pyc
+│   │       │   │   ├── error.cpython-312.pyc
+│   │       │   │   ├── operation.cpython-312.pyc
+│   │       │   │   └── vm.cpython-312.pyc
+│   │       │   └── vm.py
+│   │       └── vms.py
+│   ├── application
+│   │   ├── auth_service.py
+│   │   ├── circuit_breaker.py
+│   │   ├── errors.py
+│   │   ├── __init__.py
+│   │   ├── ports_auth.py
+│   │   ├── __pycache__
+│   │   │   ├── auth_service.cpython-312.pyc
+│   │   │   ├── circuit_breaker.cpython-312.pyc
+│   │   │   ├── errors.cpython-312.pyc
+│   │   │   ├── __init__.cpython-312.pyc
+│   │   │   ├── ports_auth.cpython-312.pyc
+│   │   │   ├── saga_orchestrator.cpython-312.pyc
+│   │   │   ├── unit_of_work.cpython-312.pyc
+│   │   │   └── vm_service.cpython-312.pyc
+│   │   ├── saga_orchestrator.py
+│   │   ├── saga_service.py
+│   │   └── vm_service.py
+│   ├── core
+│   │   ├── config.py
+│   │   ├── __init__.py
+│   │   ├── instrumentation.py
+│   │   ├── logging.py
+│   │   ├── metrics.py
+│   │   ├── __pycache__
+│   │   │   ├── config.cpython-312.pyc
+│   │   │   ├── __init__.cpython-312.pyc
+│   │   │   ├── instrumentation.cpython-312.pyc
+│   │   │   ├── logging.cpython-312.pyc
+│   │   │   ├── metrics.cpython-312.pyc
+│   │   │   └── telemetry.cpython-312.pyc
+│   │   └── telemetry.py
+│   ├── domain
+│   │   ├── __init__.py
+│   │   ├── operation.py
+│   │   ├── outbox.py
+│   │   ├── ports.py
+│   │   ├── __pycache__
+│   │   │   ├── __init__.cpython-312.pyc
+│   │   │   ├── operation.cpython-312.pyc
+│   │   │   ├── outbox.cpython-312.pyc
+│   │   │   ├── ports.cpython-312.pyc
+│   │   │   ├── saga.cpython-312.pyc
+│   │   │   ├── user.cpython-312.pyc
+│   │   │   └── vm.cpython-312.pyc
+│   │   ├── saga.py
+│   │   ├── user.py
+│   │   └── vm.py
+│   ├── infrastructure
+│   │   ├── db
+│   │   │   ├── base.py
+│   │   │   ├── fake_repository.py
+│   │   │   ├── __init__.py
+│   │   │   ├── models.py
+│   │   │   ├── outbox_repository.py
+│   │   │   ├── __pycache__
+│   │   │   │   ├── base.cpython-312.pyc
+│   │   │   │   ├── fake_repository.cpython-312.pyc
+│   │   │   │   ├── __init__.cpython-312.pyc
+│   │   │   │   ├── models.cpython-312.pyc
+│   │   │   │   ├── outbox_repository.cpython-312.pyc
+│   │   │   │   ├── repositories_auth.cpython-312.pyc
+│   │   │   │   ├── repositories.cpython-312.pyc
+│   │   │   │   ├── session.cpython-312.pyc
+│   │   │   │   └── unit_of_work.cpython-312.pyc
+│   │   │   ├── repositories_auth.py
+│   │   │   ├── repositories.py
+│   │   │   ├── session.py
+│   │   │   └── unit_of_work.py
+│   │   ├── __init__.py
+│   │   ├── integrations
+│   │   │   ├── ahv_client.py
+│   │   │   ├── fake_ahv_client.py
+│   │   │   ├── __init__.py
+│   │   │   └── __pycache__
+│   │   │       ├── ahv_client.cpython-312.pyc
+│   │   │       ├── fake_ahv_client.cpython-312.pyc
+│   │   │       └── __init__.cpython-312.pyc
+│   │   ├── __pycache__
+│   │   │   └── __init__.cpython-312.pyc
+│   │   └── security
+│   │       ├── __init__.py
+│   │       ├── jwt_codec.py
+│   │       ├── password_hasher.py
+│   │       └── __pycache__
+│   │           ├── __init__.cpython-312.pyc
+│   │           ├── jwt_codec.cpython-312.pyc
+│   │           └── password_hasher.cpython-312.pyc
+│   ├── __init__.py
+│   ├── __pycache__
+│   │   └── __init__.cpython-312.pyc
+│   └── worker
+│       ├── celery_app.py
+│       ├── __init__.py
+│       ├── metrics.py
+│       ├── __pycache__
+│       │   ├── celery_app.cpython-312.pyc
+│       │   ├── __init__.cpython-312.pyc
+│       │   └── tasks.cpython-312.pyc
+│       └── tasks.py
+├── backend_tree.txt
+├── Dockerfile
+├── docs
+│   ├── adr
+│   │   ├── 0001-modular-monolith.md
+│   │   ├── 0002-testcontainers-for-integration-tests.md
+│   │   ├── 0003-error-envelope.md
+│   │   ├── 0004-security-model.md
+│   │   ├── 0006-transactional-outbox.md
+│   │   ├── 0009-saga-pattern.md
+│   │   └── 0010-observability-architecture.md
+│   ├── async
+│   │   └── README.md
+│   └── screenshots
+│       ├── demo-output-session67.png
+│       ├── demo-output-session77.txt
+│       ├── Grafana_backend-observability95.png
+│       ├── metrics-output-session67.txt
+│       ├── rabbitmq-management-session81.png
+│       ├── README.md
+│       ├── swagger-v1-session64.png
+│       ├── swagger-v1-session67.png
+│       └── swagger-v1-session77.png
+├── migrations
+│   ├── env.py
+│   ├── __pycache__
+│   │   └── env.cpython-312.pyc
+│   ├── script.py.mako
+│   └── versions
+│       ├── 06de3415000f_add_operations_result_column.py
+│       ├── 109c07a991b5_add_outbox_events_table.py
+│       ├── 27f42792f7e1_add_vms_and_operations_tables.py
+│       ├── 31c817b14fb7_drop_operations_vm_ext_id_fk_for_audit.py
+│       ├── 684691dc8aea_add_operations_idempotency_key.py
+│       ├── 7d0d1c57e9c8_add_sagas_table.py
+│       ├── cc7368ebe2bb_add_user_id_to_operations.py
+│       ├── d9baa2e88076_add_organization_id_to_vms.py
+│       ├── ff39ac765f44_add_organizations_and_users_tables.py
+│       └── __pycache__
+│           ├── 06de3415000f_add_operations_result_column.cpython-312.pyc
+│           ├── 109c07a991b5_add_outbox_events_table.cpython-312.pyc
+│           ├── 27f42792f7e1_add_vms_and_operations_tables.cpython-312.pyc
+│           ├── 31c817b14fb7_drop_operations_vm_ext_id_fk_for_audit.cpython-312.pyc
+│           ├── 684691dc8aea_add_operations_idempotency_key.cpython-312.pyc
+│           ├── 7d0d1c57e9c8_add_sagas_table.cpython-312.pyc
+│           ├── cc7368ebe2bb_add_user_id_to_operations.cpython-312.pyc
+│           ├── d9baa2e88076_add_organization_id_to_vms.cpython-312.pyc
+│           └── ff39ac765f44_add_organizations_and_users_tables.cpython-312.pyc
+├── nutanix_platform_backend.egg-info
+│   ├── dependency_links.txt
+│   ├── PKG-INFO
+│   ├── requires.txt
+│   ├── SOURCES.txt
+│   └── top_level.txt
+├── pyproject.toml
+├── README.md
+├── scripts
+│   └── demo.sh
+└── tests
+    ├── conftest.py
+    ├── e2e
+    │   ├── __init__.py
+    │   ├── __pycache__
+    │   │   ├── __init__.cpython-312.pyc
+    │   │   └── test_full_stack.cpython-312-pytest-8.2.0.pyc
+    │   └── test_full_stack.py
+    ├── _fake_uow.py
+    ├── __init__.py
+    ├── integration
+    │   ├── __init__.py
+    │   ├── __pycache__
+    │   │   ├── conftest.cpython-312-pytest-8.2.0.pyc
+    │   │   ├── __init__.cpython-312.pyc
+    │   │   ├── test_auth_flow.cpython-312-pytest-8.2.0.pyc
+    │   │   ├── test_dlq_integration.cpython-312-pytest-8.2.0.pyc
+    │   │   ├── test_migrations.cpython-312-pytest-8.2.0.pyc
+    │   │   ├── test_retry_integration.cpython-312-pytest-8.2.0.pyc
+    │   │   ├── test_user_repository.cpython-312-pytest-8.2.0.pyc
+    │   │   ├── test_vm_repository.cpython-312-pytest-8.2.0.pyc
+    │   │   └── test_vm_service_integration.cpython-312-pytest-8.2.0.pyc
+    │   ├── test_auth_flow.py
+    │   ├── test_dlq_integration.py
+    │   ├── test_migrations.py
+    │   ├── test_retry_integration.py
+    │   ├── test_user_repository.py
+    │   ├── test_vm_repository.py
+    │   └── test_vm_service_integration.py
+    ├── __pycache__
+    │   ├── conftest.cpython-312-pytest-8.2.0.pyc
+    │   ├── _fake_uow.cpython-312.pyc
+    │   └── __init__.cpython-312.pyc
+    ├── security
+    │   ├── conftest.py
+    │   ├── __init__.py
+    │   ├── __pycache__
+    │   │   ├── conftest.cpython-312-pytest-8.2.0.pyc
+    │   │   ├── __init__.cpython-312.pyc
+    │   │   ├── test_owasp_auth.cpython-312-pytest-8.2.0.pyc
+    │   │   ├── test_owasp_bola.cpython-312-pytest-8.2.0.pyc
+    │   │   ├── test_owasp_injection.cpython-312-pytest-8.2.0.pyc
+    │   │   ├── test_owasp_mass_assignment.cpython-312-pytest-8.2.0.pyc
+    │   │   └── test_security_headers.cpython-312-pytest-8.2.0.pyc
+    │   ├── test_owasp_auth.py
+    │   ├── test_owasp_bola.py
+    │   ├── test_owasp_injection.py
+    │   ├── test_owasp_mass_assignment.py
+    │   └── test_security_headers.py
+    └── unit
+        ├── __init__.py
+        ├── __pycache__
+        │   ├── __init__.cpython-312.pyc
+        │   ├── test_alert_rules.cpython-312-pytest-8.2.0.pyc
+        │   ├── test_architecture.cpython-312-pytest-8.2.0.pyc
+        │   ├── test_architecture.cpython-312-pytest-9.2.0.pyc
+        │   ├── test_async_vm_create.cpython-312-pytest-8.2.0.pyc
+        │   ├── test_auth_deps.cpython-312-pytest-8.2.0.pyc
+        │   ├── test_auth_service.cpython-312-pytest-8.2.0.pyc
+        │   ├── test_celery_trace_propagation.cpython-312-pytest-8.2.0.pyc
+        │   ├── test_circuit_breaker.cpython-312-pytest-8.2.0.pyc
+        │   ├── test_dlq.cpython-312-pytest-8.2.0.pyc
+        │   ├── test_grafana_dashboards.cpython-312-pytest-8.2.0.pyc
+        │   ├── test_health.cpython-312-pytest-8.2.0.pyc
+        │   ├── test_health.cpython-312-pytest-9.2.0.pyc
+        │   ├── test_idempotency.cpython-312-pytest-8.2.0.pyc
+        │   ├── test_jwt_codec.cpython-312-pytest-8.2.0.pyc
+        │   ├── test_logging_trace_correlation.cpython-312-pytest-8.2.0.pyc
+        │   ├── test_metrics.cpython-312-pytest-8.2.0.pyc
+        │   ├── test_outbox_atomic.cpython-312-pytest-8.2.0.pyc
+        │   ├── test_outbox_publisher.cpython-312-pytest-8.2.0.pyc
+        │   ├── test_password_hasher.cpython-312-pytest-8.2.0.pyc
+        │   ├── test_retry.cpython-312-pytest-8.2.0.pyc
+        │   ├── test_saga.cpython-312-pytest-8.2.0.pyc
+        │   ├── test_sse.cpython-312-pytest-8.2.0.pyc
+        │   ├── test_vms_api.cpython-312-pytest-8.2.0.pyc
+        │   └── test_vm_service.cpython-312-pytest-8.2.0.pyc
+        ├── test_alert_rules.py
+        ├── test_architecture.py
+        ├── test_async_vm_create.py
+        ├── test_auth_deps.py
+        ├── test_auth_service.py
+        ├── test_celery_trace_propagation.py
+        ├── test_circuit_breaker.py
+        ├── test_dlq.py
+        ├── test_grafana_dashboards.py
+        ├── test_health.py
+        ├── test_idempotency.py
+        ├── test_jwt_codec.py
+        ├── test_logging_trace_correlation.py
+        ├── test_metrics.py
+        ├── test_outbox_atomic.py
+        ├── test_outbox_publisher.py
+        ├── test_password_hasher.py
+        ├── test_retry.py
+        ├── test_saga.py
+        ├── test_sse.py
+        ├── test_vms_api.py
+        └── test_vm_service.py
+
+45 directories, 259 files

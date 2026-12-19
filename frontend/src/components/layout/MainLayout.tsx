@@ -2,6 +2,8 @@ import { NavLink, Outlet, useNavigate } from "react-router"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { clearToken } from "@/lib/auth"
+import { useTranslation } from "react-i18next"
+import { ModeToggle } from "@/components/mode-toggle"
 
 const NAV_ITEMS = [
   { to: "/", label: "Overview", end: true },
@@ -11,6 +13,7 @@ const NAV_ITEMS = [
 ]
 
 export function MainLayout() {
+  const { t } = useTranslation()
   const navigate = useNavigate()
 
   function handleLogout() {
@@ -45,7 +48,7 @@ export function MainLayout() {
               {item.label}
             </NavLink>
           ))}
-        </nav>
+</nav>
 
         <Separator className="my-4" />
 
@@ -57,7 +60,8 @@ export function MainLayout() {
       <div className="flex flex-1 flex-col">
         <header className="flex h-16 items-center border-b px-6">
           <h1 className="text-xl font-semibold">Nutanix Infrastructure Platform</h1>
-        </header>
+          <ModeToggle />
+    </header>
 
         <main className="flex-1 p-6">
           <Outlet />

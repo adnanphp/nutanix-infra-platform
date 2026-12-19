@@ -671,3 +671,17 @@ GitHub: @adnanphp
 LinkedIn: adnanphy
 
 <p align="center"> <strong>Built to demonstrate practical infrastructure engineering and full-stack application development through automation, observability, orchestration, and resilience.</strong> </p>
+
+## Frontend Features (Phase 10)
+
+- **VM Management**: list with name/power-state filters, detail page,
+  create dialog, power on/off/restart, delete with confirmation
+- **Operations Tracking**: track async operations by ID with SSE live
+  updates (fetch-based, authenticated) and polling fallback
+- **Events Audit Log**: outbox event table with event-type filter,
+  publication status, and payload preview
+- **Dark Mode**: light/dark/system toggle persisted to localStorage
+- **i18n**: English and French translations via i18next
+- **Error Handling**: Sonner toasts for all mutations, ErrorBoundary
+  for uncaught render errors, Skeleton loading states
+- **Tests**: 201 backend + 14 frontend unit + 5 Playwright E2E = 220 tests

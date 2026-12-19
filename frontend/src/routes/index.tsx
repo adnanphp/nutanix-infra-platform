@@ -7,6 +7,7 @@ import { VMsPage } from "@/features/vms/VMsPage"
 import { VMDetailPage } from "@/features/vms/VMDetailPage"
 import { OperationsPage } from "@/features/operations/OperationsPage"
 import { EventsPage } from "@/features/events/EventsPage"
+import { MetricsPage } from "@/features/metrics/MetricsPage"
 import { NotFoundPage } from "@/features/NotFoundPage"
 
 export const router = createBrowserRouter([
@@ -22,6 +23,7 @@ export const router = createBrowserRouter([
           { path: "vms/:id", element: <VMDetailPage /> },
           { path: "operations", element: <OperationsPage /> },
           { path: "events", element: <EventsPage /> },
+          { path: "metrics", element: <MetricsPage /> },
         ],
       },
     ],

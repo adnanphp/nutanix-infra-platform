@@ -1,4 +1,5 @@
-import { useState } from "react"
+import { useRef, useState } from "react"
+import { useVirtualizer } from "@tanstack/react-virtual"
 import { useTranslation } from "react-i18next"
 import { useEvents } from "@/features/events/api"
 import {
@@ -18,6 +19,16 @@ export function EventsPage() {
   const [eventType, setEventType] = useState<string | undefined>()
   const { data, isLoading, error, refetch } = useEvents({
     event_type: eventType,
+  })
+
+  const parentRef = useRef<HTMLDivElement>(null)
+  const events = data?.data ?? []
+  const rowVirtualizer = useVirtualizer({
+    count: events.length,
+    getScrollElement: () => parentRef.current,
+    estimateSize: () => 56,
+    overscan: 10,
+    useFlushSync: false,
   })
 
   const eventTypeOptions = [
@@ -93,28 +104,67 @@ export function EventsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {data.data.map((evt) => (
-                <TableRow key={evt.id}>
-                  <TableCell>{evt.id}</TableCell>
-                  <TableCell>
-                    <Badge variant="secondary">{evt.event_type}</Badge>
-                  </TableCell>
-                  <TableCell className="text-xs">
-                    {new Date(evt.created_at).toLocaleString()}
-                  </TableCell>
-                  <TableCell className="text-xs">
-                    {evt.published_at
-                      ? new Date(evt.published_at).toLocaleString()
-                      : t("events.pending")}
-                  </TableCell>
-                  <TableCell>{evt.attempts}</TableCell>
-                  <TableCell>
-                    <pre className="max-w-xs overflow-auto text-xs">
-                      {JSON.stringify(evt.payload)}
-                    </pre>
+              {events.length > 0 && (
+                <TableRow>
+                  <TableCell colSpan={6} className="p-0">
+                    <div
+                      ref={parentRef}
+                      className="max-h-[480px] overflow-auto"
+                      style={{ height: `${Math.min(events.length * 56, 480)}px` }}
+                    >
+                      <div
+                        style={{
+                          height: `${rowVirtualizer.getTotalSize()}px`,
+                          width: "100%",
+                          position: "relative",
+                        }}
+                      >
+                        {rowVirtualizer.getVirtualItems().map((virtualRow) => {
+                          const evt = events[virtualRow.index]
+                          return (
+                            <div
+                              key={evt.id}
+                              style={{
+                                position: "absolute",
+                                top: 0,
+                                left: 0,
+                                width: "100%",
+                                height: `${virtualRow.size}px`,
+                                transform: `translateY(${virtualRow.start}px)`,
+                              }}
+                            >
+                              <Table>
+                                <TableBody>
+                                  <TableRow>
+                                    <TableCell>{evt.id}</TableCell>
+                                    <TableCell>
+                                      <Badge variant="secondary">{evt.event_type}</Badge>
+                                    </TableCell>
+                                    <TableCell className="text-xs">
+                                      {new Date(evt.created_at).toLocaleString()}
+                                    </TableCell>
+                                    <TableCell className="text-xs">
+                                      {evt.published_at
+                                        ? new Date(evt.published_at).toLocaleString()
+                                        : t("events.pending")}
+                                    </TableCell>
+                                    <TableCell>{evt.attempts}</TableCell>
+                                    <TableCell>
+                                      <pre className="max-w-xs overflow-auto text-xs">
+                                        {JSON.stringify(evt.payload)}
+                                      </pre>
+                                    </TableCell>
+                                  </TableRow>
+                                </TableBody>
+                              </Table>
+                            </div>
+                          )
+                        })}
+                      </div>
+                    </div>
                   </TableCell>
                 </TableRow>
-              ))}
+              )}
             </TableBody>
           </Table>
         </div>
