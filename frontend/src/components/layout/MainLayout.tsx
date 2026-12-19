@@ -2,7 +2,6 @@ import { NavLink, Outlet, useNavigate } from "react-router"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { clearToken } from "@/lib/auth"
-import { useTranslation } from "react-i18next"
 import { ModeToggle } from "@/components/mode-toggle"
 
 const NAV_ITEMS = [
@@ -13,7 +12,6 @@ const NAV_ITEMS = [
 ]
 
 export function MainLayout() {
-  const { t } = useTranslation()
   const navigate = useNavigate()
 
   function handleLogout() {

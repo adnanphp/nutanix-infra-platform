@@ -1,6 +1,20 @@
 # Phase 6–8 backend stack: PostgreSQL + RabbitMQ + Redis + FastAPI + Celery worker
 # Usage: docker compose -f docker-compose.backend.yml up -d
 services:
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    depends_on:
+      - backend
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
   postgres:
     image: postgres:16-alpine
     environment:
