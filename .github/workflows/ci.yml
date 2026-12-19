@@ -393,6 +393,7 @@ jobs:
     env:
       CELERY_BROKER_URL: amqp://platform:platform@localhost:5672//
       CELERY_RESULT_BACKEND: redis://localhost:6379/1
+      AHV_API_URL: http://localhost:8000
       TESTCONTAINERS_RYUK_DISABLED: "true"
     steps:
       - uses: actions/checkout@v4
@@ -540,8 +541,14 @@ jobs:
           pip install -e ".[dev]"
           alembic upgrade head
 
-      - name: Build ahv-api image
-        run: docker build -t nutanix-infra-platform-ahv-api:latest ./ahv-automation
+      - name: Start ahv-api (Compose)
+        run: |
+          docker compose -f docker-compose.monitoring.yml up -d ahv-api
+          for i in $(seq 1 30); do
+            curl -fsS http://localhost:8000/health && break
+            sleep 2
+          done
+          curl -fsS http://localhost:8000/health || { echo "ahv-api not healthy"; exit 1; }
 
       - name: Start backend
         working-directory: backend
