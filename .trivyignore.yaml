@@ -1,26 +1,9 @@
-# Trivy suppressions for the backend image scan.
-# Policy: only for findings verified to be scanner artifacts (pip vendored SBOM),
-# never for real vulnerabilities. Anything real gets fixed.
-#
-# CVE-2025-47273 (setuptools 70.3.0, fixed 78.1.1) comes from pip's vendored
-# manifest, not from an installed package:
-#   /usr/local/lib/python3.12/site-packages/pip/_vendor/vendor.txt
-#   -> setuptools==70.3.0
-# Verified: `pip show setuptools` returns "Package(s) not found" in the runtime
-# image. pip 26.x is the current release and still vendors this version, so
-# no upgrade path exists. The vulnerable code (PackageIndex) is absent from
-# pip's tree — pip vendors only pkg_resources.
-#
-# Re-verify with:
-#   docker run --rm nutanix-backend:ci pip show setuptools
-#   docker run --rm nutanix-backend:ci grep -i setuptools \
-#     /usr/local/lib/python3.12/site-packages/pip/_vendor/vendor.txt
-#
-# If a scan ever reports this WITH a PkgPath pointing at site-packages/,
-# that is a real finding — this suppression must not hide it.
 vulnerabilities:
   - id: CVE-2025-47273
     purls:
       - pkg:pypi/setuptools@70.3.0
-    statement: "pip vendored SBOM entry; no setuptools 70.3.0 installed (pip show setuptools = not found)"
+    statement: >-
+      pip 26.x vendors setuptools 70.3.0 in pip/_vendor/bom.cdx.json.
+      The vulnerable setuptools.package_index module is absent from
+      pip's vendored tree (pip retains only pkg_resources).
     expired_at: 2027-03-31
