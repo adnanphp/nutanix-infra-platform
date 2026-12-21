@@ -70,7 +70,7 @@ async def _operation_event_stream(
     snapshot_key = f"operations.last.{operation_id}"
 
     try:
-        client = aioredis.from_url(_redis_url(), decode_responses=True)  # type: ignore[no-untyped-call]
+        client = aioredis.from_url(_redis_url(), decode_responses=True)
         pubsub = client.pubsub()
         await pubsub.subscribe(channel)
 
@@ -79,7 +79,8 @@ async def _operation_event_stream(
             # duplicate an event, never lose one) [citation:1]
             snapshot = await client.get(snapshot_key)
             if snapshot:
-                yield f"data: {snapshot}\n\n"
+                snapshot_text = snapshot.decode() if isinstance(snapshot, bytes) else snapshot
+                yield f"data: {snapshot_text}\n\n"
                 try:
                     snap_data = json.loads(snapshot)
                     if snap_data.get("status") in TERMINAL_STATUSES:
@@ -121,7 +122,7 @@ async def _operation_event_stream(
                     pass
         finally:
             await pubsub.unsubscribe(channel)
-            await pubsub.aclose()
+            await pubsub.aclose()  # type: ignore[no-untyped-call]
             await client.aclose()
     except Exception as exc:
         # Redis unavailable — fall back to DB polling (8.6a behavior)
