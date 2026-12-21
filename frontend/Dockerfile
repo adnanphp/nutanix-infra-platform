@@ -13,6 +13,7 @@ ENV VITE_API_URL=${VITE_API_URL}
 RUN npm run build
 
 FROM nginx:1.29-alpine AS runtime
+RUN apk upgrade --no-cache
 RUN adduser -D -u 1000 appuser \
     && mkdir -p /var/cache/nginx/client_temp /var/cache/nginx/proxy_temp /var/log/nginx /usr/share/nginx/html \
     && chown -R appuser:appuser /var/cache/nginx /var/log/nginx /usr/share/nginx/html

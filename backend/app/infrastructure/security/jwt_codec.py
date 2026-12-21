@@ -5,7 +5,7 @@ Implements the TokenCodec port from app.application.ports_auth.
 
 import uuid
 from datetime import UTC, datetime, timedelta
-from typing import Any, cast
+from typing import Any
 
 import jwt
 from jwt.exceptions import InvalidTokenError
