@@ -38,14 +38,14 @@ def _get_redis() -> "redis.Redis":
     return redis.from_url(redis_url, decode_responses=True)
 
 
-@celery_app.task(name="worker.ping")  # type: ignore[misc]
+@celery_app.task(name="worker.ping")  # type: ignore[untyped-decorator]
 def ping_task(message: str = "pong") -> dict[str, str]:
     """Trivial task to prove the broker → worker → backend round-trip."""
     log.info("ping_task received: %s", message)
     return {"echo": message, "worker": "ok"}
 
 
-@celery_app.task(name="worker.dead_letter")  # type: ignore[misc]
+@celery_app.task(name="worker.dead_letter")  # type: ignore[untyped-decorator]
 def dead_letter_task(payload: dict[str, Any]) -> dict[str, Any]:
     """Handle a permanently-failed task — log it for inspection.
 
@@ -119,7 +119,7 @@ class CreateVMTask(Task):  # type: ignore[misc,no-any-unimported]
             log.exception("failed to publish dead letter: %s", dlq_exc)
 
 
-@celery_app.task(  # type: ignore[misc]
+@celery_app.task(  # type: ignore[untyped-decorator]
     base=CreateVMTask,
     bind=True,
     name="worker.create_vm",
@@ -200,7 +200,7 @@ def create_vm_task(self: Any, operation_id: int) -> dict[str, Any]:
         db.close()
 
 
-@celery_app.task(name="worker.publish_outbox_events")  # type: ignore[misc]
+@celery_app.task(name="worker.publish_outbox_events")  # type: ignore[untyped-decorator]
 def publish_outbox_events() -> dict[str, int]:
     """Publish unpublished outbox events to the events exchange.
 

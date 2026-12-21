@@ -19,7 +19,7 @@ log = logging.getLogger(__name__)
 _start_times: dict[str, float] = {}
 
 
-@task_prerun.connect(weak=False)  # type: ignore[misc]
+@task_prerun.connect(weak=False)  # type: ignore[untyped-decorator]
 def _on_task_prerun(
     sender: Any,
     task_id: str,
@@ -31,7 +31,7 @@ def _on_task_prerun(
     _start_times[task_id] = time.monotonic()
 
 
-@task_postrun.connect(weak=False)  # type: ignore[misc]
+@task_postrun.connect(weak=False)  # type: ignore[untyped-decorator]
 def _on_task_postrun(
     sender: Any,
     task_id: str,

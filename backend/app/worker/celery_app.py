@@ -76,7 +76,7 @@ celery_app.conf.update(
 )
 
 
-@worker_process_init.connect(weak=False)  # type: ignore[misc]
+@worker_process_init.connect(weak=False)  # type: ignore[untyped-decorator]
 def _init_otel_in_worker(*args: Any, **kwargs: Any) -> None:
     """Re-initialize OTel inside each forked Celery worker process.
 
