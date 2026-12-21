@@ -86,3 +86,12 @@ markers = [
     "unit: unit tests (no external services)",
     "integration: integration tests (needs PostgreSQL)",
 ]
+
+[[tool.mypy.overrides]]
+module = [
+    "opentelemetry.instrumentation.celery",
+    "opentelemetry.instrumentation.fastapi",
+    "opentelemetry.instrumentation.sqlalchemy",
+    "opentelemetry.instrumentation.httpx",
+]
+ignore_missing_imports = true

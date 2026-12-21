@@ -35,7 +35,7 @@ SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
 def _get_redis() -> "redis.Redis":
     """Redis client for SSE pub/sub. Uses CELERY_RESULT_BACKEND's Redis."""
     redis_url = os.environ.get("CELERY_RESULT_BACKEND", "redis://localhost:6379/1")
-    return redis.from_url(redis_url, decode_responses=True)  # type: ignore[no-untyped-call, no-any-return]
+    return redis.from_url(redis_url, decode_responses=True)
 
 
 @celery_app.task(name="worker.ping")  # type: ignore[misc]

@@ -17,7 +17,7 @@ from typing import Any
 
 from celery import Celery
 from celery.signals import worker_process_init
-from kombu import Exchange, Queue  # type: ignore[attr-defined]
+from kombu import Exchange, Queue
 from opentelemetry.instrumentation.celery import CeleryInstrumentor
 
 # Default to localhost for dev; Docker Compose overrides via env
@@ -35,10 +35,10 @@ celery_app = Celery(
 )
 
 # Exchange for the dead-letter queue
-dlq_exchange = Exchange("dlq", type="direct")  # type: ignore[no-untyped-call]
+dlq_exchange = Exchange("dlq", type="direct")
 
 # Events exchange — outbox publisher publishes here; consumers bind here
-events_exchange = Exchange("events", type="topic", durable=True)  # type: ignore[no-untyped-call]
+events_exchange = Exchange("events", type="topic", durable=True)
 
 celery_app.conf.update(
     # Serialization — JSON only, never pickle
@@ -61,8 +61,8 @@ celery_app.conf.update(
     imports=["app.worker.tasks", "app.worker.metrics"],
     # Queues: main + dead letter
     task_queues=(
-        Queue("celery", routing_key="celery"),  # type: ignore[no-untyped-call]
-        Queue("dead_letter", dlq_exchange, routing_key="dead_letter"),  # type: ignore[no-untyped-call]
+        Queue("celery", routing_key="celery"),
+        Queue("dead_letter", dlq_exchange, routing_key="dead_letter"),
     ),
     # Default queue for new tasks
     task_default_queue="celery",

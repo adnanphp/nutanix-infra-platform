@@ -68,7 +68,7 @@ class PyJwtTokenCodec:
             raise TokenError(f"expected {expected_type} token")
         if "sub" not in payload:
             raise TokenError("token missing sub")
-        return cast(dict[str, Any], payload)
+        return payload
 
     def decode_access_token(self, token: str) -> dict[str, object]:
         return self._decode(token, ACCESS)

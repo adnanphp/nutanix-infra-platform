@@ -122,7 +122,7 @@ async def _operation_event_stream(
                     pass
         finally:
             await pubsub.unsubscribe(channel)
-            await pubsub.aclose()  # type: ignore[no-untyped-call]
+            await pubsub.aclose()  # type: ignore[no-untyped-call]  # type: ignore[no-untyped-call]
             await client.aclose()
     except Exception as exc:
         # Redis unavailable — fall back to DB polling (8.6a behavior)
