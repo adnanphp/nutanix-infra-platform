@@ -70,7 +70,9 @@ async def _operation_event_stream(
     snapshot_key = f"operations.last.{operation_id}"
 
     try:
-        client = aioredis.from_url(_redis_url(), decode_responses=True)
+        client = aioredis.from_url(
+            _redis_url(), decode_responses=True
+        )  # type: ignore[no-untyped-call]
         pubsub = client.pubsub()
         await pubsub.subscribe(channel)
 
@@ -122,7 +124,7 @@ async def _operation_event_stream(
                     pass
         finally:
             await pubsub.unsubscribe(channel)
-            await pubsub.aclose()  # type: ignore[no-untyped-call]
+            await pubsub.aclose()
             await client.aclose()
     except Exception as exc:
         # Redis unavailable — fall back to DB polling (8.6a behavior)
