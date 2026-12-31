@@ -70,9 +70,7 @@ async def _operation_event_stream(
     snapshot_key = f"operations.last.{operation_id}"
 
     try:
-        client = aioredis.from_url(
-            _redis_url(), decode_responses=True
-        )  # type: ignore[no-untyped-call]
+        client = aioredis.from_url(_redis_url(), decode_responses=True)  # type: ignore[no-untyped-call]
         pubsub = client.pubsub()
         await pubsub.subscribe(channel)
 

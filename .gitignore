@@ -32,3 +32,6 @@ env/
 
 # Logs
 *.log
+
+# Local CI reproduction environment
+backend/.venv-ci/
