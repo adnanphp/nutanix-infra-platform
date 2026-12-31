@@ -1,687 +1,768 @@
-# 🏗️ Nutanix Infrastructure Automation & Monitoring Platform
+# 🏗️ Nutanix Infrastructure Automation & Management Platform
 
 <p align="center">
-  <strong>A modular infrastructure engineering and full-stack application platform built around Nutanix AHV, Terraform, Kubernetes, monitoring, disaster recovery, and modern web services.</strong>
+  <strong>An end-to-end infrastructure automation, observability, disaster recovery, and full-stack management platform.</strong>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Project-Portfolio-blue?style=for-the-badge" alt="Portfolio Project">
-  <img src="https://img.shields.io/badge/Infrastructure-5%2F5%20Complete-brightgreen?style=for-the-badge" alt="Infrastructure phases complete">
-  <img src="https://img.shields.io/badge/Full--Stack-Phases%206--7%20complete-brightgreen?style=for-the-badge" alt="Full-stack phases 6-7 complete">
-  <img src="https://img.shields.io/badge/CI-passing-brightgreen?style=for-the-badge" alt="CI passing">
+  <img src="https://img.shields.io/badge/Python-3.12-blue?style=for-the-badge&logo=python&logoColor=white" alt="Python">
+  <img src="https://img.shields.io/badge/FastAPI-Backend-009688?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI">
+  <img src="https://img.shields.io/badge/React-TypeScript-3178C6?style=for-the-badge&logo=react&logoColor=white" alt="React">
+  <img src="https://img.shields.io/badge/Terraform-IaC-7B42BC?style=for-the-badge&logo=terraform&logoColor=white" alt="Terraform">
+  <img src="https://img.shields.io/badge/Docker-Containers-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker">
+  <img src="https://img.shields.io/badge/Kubernetes-Orchestration-326CE5?style=for-the-badge&logo=kubernetes&logoColor=white" alt="Kubernetes">
+  <img src="https://img.shields.io/badge/CI-Green-brightgreen?style=for-the-badge&logo=githubactions&logoColor=white" alt="CI passing">
 </p>
 
-A hands-on portfolio project demonstrating **Nutanix AHV automation, Terraform Infrastructure as Code (IaC), Kubernetes deployment, infrastructure monitoring, disaster recovery**, and an evolving **full-stack infrastructure management application** — built with Python, FastAPI, PostgreSQL, React, Docker, Prometheus, Grafana, and GitHub Actions.
-
-> 🎯 **Project goal:** Demonstrate practical infrastructure automation, backend engineering, frontend development, and DevOps skills relevant to **Nutanix Administrator, Infrastructure Engineer, Cloud Engineer, DevOps Engineer, Backend Developer, and Full-Stack Developer** roles.
-
-> ✅ **Infrastructure phases 1–5 complete.** Six GitHub Actions CI jobs validate the infrastructure on every push: pytest, Terraform validation, monitoring smoke tests, kubeconform, kind smoke tests, and disaster recovery RTO/RPO checks.
-
-> ✅ **Phases 6–7 complete.** Backend with JWT auth, RBAC, multi-tenancy, audit trail, OWASP security tests, security headers. 145 passing tests (unit + integration + e2e + security), Prometheus `/metrics`, rich OpenAPI docs. Phase 8 (async jobs) is next.
+<p align="center">
+  <a href="https://github.com/adnanphp/nutanix-infra-platform/actions">GitHub Actions</a> ·
+  <a href="https://github.com/adnanphp/nutanix-infra-platform/tree/main/docs">Documentation</a> ·
+  <a href="https://github.com/adnanphp/nutanix-infra-platform/issues">Issues</a>
+</p>
 
 ---
 
-## 📌 Project Overview
+## 🎯 Project Overview
 
-The platform is organized into twelve development phases grouped into two major areas:
+**Nutanix Infrastructure Platform** is a modular infrastructure engineering and full-stack software project that brings together infrastructure automation, infrastructure as code, container orchestration, monitoring, disaster recovery, backend engineering, frontend development, and production deployment practices.
 
-1. **Infrastructure engineering (Phases 1–5, complete):** AHV automation, Terraform IaC, monitoring, Kubernetes, and disaster recovery.
-2. **Full-stack application (Phases 6–12, in progress):** A production-quality backend and frontend layered on top of the infrastructure foundation.
+The platform is built around the Nutanix AHV ecosystem and demonstrates how infrastructure services can be managed through a modern application architecture.
 
-Each phase delivers a working, tested increment. Later phases reuse earlier work — the backend consumes the Phase 1 API, the frontend consumes the backend, and the whole stack deploys through the Kubernetes and CI pipelines from Phases 4 and 12.
+Rather than implementing isolated demonstrations, the project connects multiple engineering disciplines into a unified platform.
 
----
+### What the platform demonstrates
 
-## 🚀 Modules & Development Phases
+- **Infrastructure automation:** Nutanix AHV VM lifecycle management using FastAPI and a Prism API adapter.
+- **Infrastructure as Code:** Terraform modules for Nutanix resource configuration and provisioning.
+- **Monitoring and observability:** Custom infrastructure exporter, Prometheus, Grafana, dashboards, and alerting.
+- **Container orchestration:** Docker, Docker Compose, Kubernetes manifests, and kind-based deployment validation.
+- **Disaster recovery:** S3-compatible backup, restore workflows, and measured RTO/RPO.
+- **Backend engineering:** FastAPI, PostgreSQL, clean architecture, authentication, authorization, asynchronous operations, and event processing.
+- **Frontend engineering:** React, TypeScript, infrastructure dashboards, VM management, and real-time operation tracking.
+- **Production engineering:** CI/CD, container security checks, deployment strategies, Kubernetes scaling, contract testing, and load testing.
 
-### Infrastructure (Phases 1–5, complete)
-
-| Phase | Module | Status | Main Focus |
-|---|---|---|---|
-| 1 | [`ahv-automation/`](./ahv-automation) | ✅ Complete | FastAPI + Nutanix Prism v4 API integration, VM lifecycle automation |
-| 2 | [`terraform/`](./terraform) | ✅ Complete | Nutanix Terraform modules, VM provisioning definitions, subnet data lookup |
-| 3 | [`monitoring/`](./monitoring) | ✅ Complete | Python Nutanix exporter, Prometheus, Grafana dashboards |
-| 4 | [`k8s/`](./k8s) | ✅ Complete | Kubernetes manifests, kind deployment, configuration validation and smoke tests |
-| 5 | [`disaster-recovery/`](./disaster-recovery) | ✅ Complete | S3-compatible backup and restore, measured RTO/RPO |
-
-### Full-Stack Application (Phases 6–12, in progress)
-
-| Phase | Module | Status | Main Focus |
-|---|---|---|---|
-| 6 | [`backend/`](./backend) | ✅ Complete | FastAPI + PostgreSQL + Alembic, clean architecture, modular monolith |
-| 7 | [`backend/`](./backend) (auth) | ✅ Complete | JWT + RBAC + multi-tenancy, Argon2id, OWASP API Top 10, security headers, audit trail |
-| 8 | `backend/` (jobs) | 🔜 Planned | Celery + RabbitMQ + Redis, idempotency, retries, saga, SSE progress |
-| 9 | `backend/` (observability) | 🔜 Planned | OpenTelemetry (traces/metrics/logs), app metrics, circuit breakers |
-| 10 | [`frontend/`](./frontend) | 🔜 Planned | React + TypeScript + Vite + Tailwind + shadcn/ui + TanStack Query |
-| 11 | `frontend/` (advanced) | 🔜 Planned | SSE live updates, Recharts, virtualized tables, Playwright E2E |
-| 12 | `deploy/` (production) | 🔜 Planned | Multi-stage Docker, Trivy/Bandit, HPA, blue-green, Locust, contract tests |
+> **Project objective:** Demonstrate practical engineering skills relevant to Infrastructure Engineer, Nutanix Administrator, Cloud Engineer, DevOps Engineer, Backend Developer, and Full-Stack Developer roles.
 
 ---
 
-## 🧩 Architecture
+## 📊 Project Status
 
-The project brings together infrastructure automation, infrastructure as code, container orchestration, observability, recovery workflows, and an evolving full-stack application.
+The twelve development phases have been implemented across the infrastructure, application, and production-engineering components.
+
+| Area | Phases | Status |
+|---|---:|---|
+| Nutanix AHV automation | 1 | ✅ Implemented |
+| Terraform infrastructure as code | 2 | ✅ Implemented |
+| Infrastructure monitoring | 3 | ✅ Implemented |
+| Kubernetes deployment | 4 | ✅ Implemented |
+| Disaster recovery | 5 | ✅ Implemented |
+| Backend application architecture | 6 | ✅ Implemented |
+| Authentication and authorization | 7 | ✅ Implemented |
+| Asynchronous operations engine | 8 | ✅ Implemented |
+| Observability and reliability | 9 | ✅ Implemented |
+| Frontend application | 10 | ✅ Implemented |
+| Advanced frontend capabilities | 11 | ✅ Implemented |
+| Production engineering and deployment | 12 | ✅ Implemented |
+
+**Current CI status: Passing.**
+
+The repository includes automated validation across infrastructure, backend, frontend, deployment, security, and testing workflows.
+
+---
+
+## 🧩 System Architecture
+
+The platform is organized into cooperating infrastructure and application components.
 
 ```mermaid
 flowchart TB
-    subgraph DEV["Developer Workflow"]
-        GH["GitHub Repository"]
-        CI["GitHub Actions<br/>CI Jobs"]
-        GH --> CI
+    USER["Infrastructure Administrator"]
+
+    subgraph FRONTEND["Frontend Application"]
+        UI["React + TypeScript"]
+        DASH["Infrastructure Dashboard"]
+        VMUI["VM Management"]
+        OPSUI["Operations & Events"]
+        UI --> DASH
+        UI --> VMUI
+        UI --> OPSUI
     end
 
-    subgraph P1["Phase 1 — AHV Automation"]
-        API["FastAPI Application"]
-        PRISM["Nutanix Prism v4 Adapter<br/>Mock Client"]
-        API --> PRISM
+    subgraph BACKEND["Backend Platform"]
+        API["FastAPI REST API"]
+        AUTH["JWT Authentication / RBAC"]
+        APP["Application Services"]
+        DOMAIN["Domain Layer"]
+        INFRA["Infrastructure Adapters"]
+        API --> AUTH
+        API --> APP
+        APP --> DOMAIN
+        APP --> INFRA
     end
 
-    subgraph P2["Phase 2 — Terraform IaC"]
-        TF["Terraform Modules"]
-        VM["Nutanix VM v2 Resource"]
-        TF --> VM
+    subgraph ASYNC["Asynchronous Processing"]
+        WORKER["Celery Workers"]
+        MQ["RabbitMQ"]
+        REDIS["Redis"]
+        EVENTS["Event Processing / SSE"]
+        MQ --> WORKER
+        REDIS --> WORKER
+        WORKER --> EVENTS
     end
 
-    subgraph P3["Phase 3 — Monitoring"]
-        EXP["Custom Nutanix Exporter"]
+    subgraph DATA["Persistence"]
+        DB[("PostgreSQL")]
+    end
+
+    subgraph NUTANIX["Infrastructure Automation"]
+        AHV["AHV Automation API"]
+        PRISM["Prism API Adapter"]
+        TF["Terraform"]
+        AHV --> PRISM
+    end
+
+    subgraph OBS["Monitoring"]
+        EXP["Nutanix Exporter"]
         PROM["Prometheus"]
         GRAF["Grafana"]
         EXP --> PROM --> GRAF
     end
 
-    subgraph P4["Phase 4 — Kubernetes"]
-        K8S["kind Cluster"]
-        MAN["Kubernetes Manifests"]
-        MAN --> K8S
-    end
-
-    subgraph P5["Phase 5 — Disaster Recovery"]
+    subgraph DR["Disaster Recovery"]
         BACKUP["Backup Workflow"]
         S3[("S3-Compatible Storage")]
         RESTORE["Restore Workflow"]
-        REPORT["RTO / RPO Report"]
         BACKUP --> S3 --> RESTORE
-        RESTORE --> REPORT
     end
 
-    subgraph P6["Phases 6–12 — Full-Stack Application"]
-        BE["Backend API<br/>FastAPI + PostgreSQL"]
-        FE["Frontend<br/>React + TypeScript"]
-        FE --> BE
-    end
+    USER --> UI
+    UI --> API
+    API --> DB
+    APP --> AHV
+    APP --> MQ
+    APP --> REDIS
+    WORKER --> DB
+    EVENTS --> UI
+    AHV --> EXP
+    TF --> AHV
+    DB --> BACKUP
+```
 
-    CI -. "Validates" .-> P1
-    CI -. "Validates" .-> P2
-    CI -. "Validates" .-> P3
-    CI -. "Validates" .-> P4
-    CI -. "Validates" .-> P5
-    CI -. "Validates" .-> P6
+### Architectural principles
 
-    API --> EXP
-    API -. "Backup" .-> BACKUP
-    BE -. "Consumes" .-> API
-🛠️ Technology Stack
-Category	Technologies
-Programming	Python, TypeScript
-API Development	FastAPI, Pydantic
-Backend Infrastructure	PostgreSQL, SQLAlchemy, Alembic
-Infrastructure	Nutanix AHV, Prism v4 API
-Infrastructure as Code	Terraform
-Containers	Docker, Docker Compose
-Orchestration	Kubernetes, kind
-Monitoring	Prometheus, Grafana
-Disaster Recovery	boto3, S3-compatible storage
-Testing	Pytest, kubeconform
-CI/CD	GitHub Actions
-Documentation	Markdown, Mermaid
-Frontend (planned)	React, Vite, Tailwind CSS, TanStack Query
-Background Jobs (planned)	Celery, RabbitMQ, Redis
-Observability (planned)	OpenTelemetry
-📦 Phase 1 — Nutanix AHV Automation
-Module: ahv-automation/
+- Modular separation of infrastructure and application responsibilities.
+- Clean architecture and dependency inversion in the backend.
+- API-driven infrastructure management.
+- Stateless authentication with controlled authorization.
+- Asynchronous processing for long-running operations.
+- Persistent operation and event records.
+- Containerized services with reproducible configurations.
+- Automated validation throughout the development lifecycle.
+
+---
+
+## 🚀 Modules & Engineering Capabilities
+
+### 1. Nutanix AHV Infrastructure Automation
+
+**Directory:** [`ahv-automation/`](./ahv-automation)
 
 A Python-based infrastructure automation API built with FastAPI and designed around the Nutanix Prism v4 API.
 
-Features
-FastAPI-based infrastructure management API.
+**Capabilities:**
+- VM lifecycle management workflows.
+- FastAPI endpoints and Pydantic validation.
+- Prism API adapter architecture.
+- Mock infrastructure client for reproducible development.
+- Docker-based application environment.
+- Automated API tests.
 
-Nutanix Prism v4 integration architecture.
+**Quick start:**
 
-VM lifecycle operation workflows.
-
-Pydantic data validation.
-
-Docker-based application environment.
-
-Automated unit tests.
-
-Quick Start
-bash
+```bash
 cd ahv-automation
 docker compose up --build
-Open Swagger UI:
+```
 
-text
-http://localhost:8000/docs
+Swagger documentation:
+
+`http://localhost:8000/docs`
+
 Run tests:
 
-bash
+```bash
 pytest -v
-Expected result: 5/5 tests passing.
+```
 
-Screenshot
-https://./ahv-automation/docs/screenshots/swagger-ui.png
+**Implementation note:** The current adapter uses a mock Prism Central client. Live Nutanix hardware is not required to run the demonstration. Real infrastructure integration requires an appropriately configured Nutanix environment.
 
-Implementation note: The current Phase 1 implementation uses a mock Prism Central adapter. It does not require Nutanix hardware. The real-client integration skeleton is present for future testing against a Nutanix lab environment.
+---
 
-⚙️ Phase 2 — Terraform Infrastructure as Code
-Module: terraform/
+### 2. Terraform Infrastructure as Code
 
-Terraform modules for defining and validating Nutanix infrastructure resources.
+**Directory:** [`terraform/`](./terraform)
 
-Features
-Nutanix nutanix_virtual_machine_v2 resource.
+Terraform configurations for defining and validating Nutanix infrastructure resources.
 
-Provider authentication using API keys.
+**Capabilities:**
+- Nutanix VM resource definitions.
+- Provider configuration and API-key authentication.
+- Environment-specific configuration.
+- VM and subnet configuration.
+- Reproducible infrastructure definitions.
+- Automated formatting and validation in CI.
 
-Environment-specific configuration.
+**Quick start:**
 
-VM configuration and subnet data lookup.
-
-Reproducible Terraform configuration.
-
-Automated Terraform validation in CI.
-
-Quick Start
-bash
+```bash
 cd terraform/environments/dev
 
 cp terraform.tfvars.example terraform.tfvars
-Configure the required Nutanix variables:
 
-text
-prism_endpoint
-prism_api_key
-cluster_ext_id
-subnet_name
-Initialize and validate:
-
-bash
 terraform init
 terraform validate
 terraform plan
-To apply infrastructure changes:
+```
 
-bash
-terraform apply
-Implementation note: Terraform configuration is formatted and validation-clean. A plan against live infrastructure requires a reachable Prism Central endpoint and valid credentials. Applying changes requires an appropriate Nutanix lab environment.
+Live provisioning requires a reachable Prism Central endpoint, valid credentials, and an appropriate Nutanix environment.
 
-📊 Phase 3 — Infrastructure Monitoring
-Module: monitoring/
+---
 
-A monitoring stack combining a custom Python-based Nutanix exporter with Prometheus and Grafana.
+### 3. Infrastructure Monitoring & Observability
 
-Features
-Custom Nutanix metrics exporter.
+**Directory:** [`monitoring/`](./monitoring)
 
-Prometheus scrape configuration.
+A containerized monitoring environment combining a custom Nutanix exporter with Prometheus and Grafana.
 
-Grafana dashboard provisioning.
+**Capabilities:**
+- Custom Python infrastructure metrics exporter.
+- Prometheus scraping and metrics collection.
+- Grafana dashboards and provisioning.
+- Infrastructure monitoring.
+- Alert rules and monitoring configuration.
+- Automated monitoring smoke tests.
 
-Automated datasource configuration.
+**Quick start:**
 
-Infrastructure monitoring dashboard.
-
-Docker Compose deployment.
-
-Monitoring smoke tests in GitHub Actions.
-
-Quick Start
 From the repository root:
 
-bash
+```bash
 docker compose -f docker-compose.monitoring.yml up --build
-Access the services:
+```
 
-Service	Address	Purpose
-Grafana	http://localhost:3000	Nutanix Overview dashboard
-Prometheus	http://localhost:9090	Metrics and targets
-Exporter	http://localhost:9101/metrics	Exported infrastructure metrics
-Dashboard
-The Grafana dashboard provides a centralized view of the monitoring metrics exposed by the custom exporter.
+| Service | Address |
+|---|---|
+| Grafana | `http://localhost:3000` |
+| Prometheus | `http://localhost:9090` |
+| Exporter metrics | `http://localhost:9101/metrics` |
 
-https://./monitoring/docs/screenshots/grafana-nutanix-overview.png
+**Grafana dashboard:**
 
-☸️ Phase 4 — Kubernetes Deployment
-Module: k8s/
+![Nutanix Grafana Dashboard](./monitoring/docs/screenshots/grafana-nutanix-overview.png)
+
+---
+
+### 4. Kubernetes Deployment
+
+**Directory:** [`k8s/`](./k8s)
 
 Kubernetes manifests and deployment validation using a local kind cluster.
 
-Features
-Kubernetes resource manifests.
+**Capabilities:**
+- Kubernetes resource definitions.
+- Application deployment configuration.
+- Local Kubernetes cluster deployment.
+- Manifest validation using kubeconform.
+- Deployment smoke tests.
+- Automated Kubernetes validation in GitHub Actions.
 
-Deployment configuration.
+The project demonstrates Kubernetes deployment and validation using kind. This is distinct from deploying a production Kubernetes cluster directly on Nutanix AHV.
 
-Local Kubernetes cluster using kind.
+---
 
-Manifest validation with kubeconform.
+### 5. Disaster Recovery
 
-Kubernetes deployment smoke tests.
+**Directory:** [`disaster-recovery/`](./disaster-recovery)
 
-Automated Kubernetes validation in GitHub Actions.
+A disaster recovery implementation demonstrating backup, failure simulation, restoration, and measured recovery objectives.
 
-This phase extends the platform beyond standalone Docker Compose services and demonstrates Kubernetes resource management and deployment workflows.
+**Capabilities:**
+- S3-compatible storage using boto3.
+- Automated backup and restore workflows.
+- Failure simulation.
+- Recovery Time Objective (RTO) measurement.
+- Recovery Point Objective (RPO) measurement.
+- HTML recovery reports.
+- Automated recovery validation.
 
-Implementation note: The repository's Kubernetes deployment and CI smoke tests use kind. This demonstrates Kubernetes deployment and validation; it should not be confused with a live Kubernetes cluster running on Nutanix AHV.
+**Quick start:**
 
-See k8s/ for manifests and deployment instructions.
-
-🔄 Phase 5 — Disaster Recovery
-Module: disaster-recovery/
-
-A disaster recovery workflow demonstrating backup, simulated failure, restoration, and measured recovery objectives.
-
-Features
-S3-compatible backup using boto3.
-
-Backup and restore scripts.
-
-Failure simulation.
-
-Recovery Time Objective (RTO) measurement.
-
-Recovery Point Objective (RPO) measurement.
-
-HTML disaster recovery report.
-
-CI validation of recovery thresholds.
-
-Quick Start
-From the repository root:
-
-bash
+```bash
 docker compose -f docker-compose.dr.yml up -d --build
+```
+
 Run the recovery workflow:
 
-bash
+```bash
 python disaster-recovery/scripts/backup.py
 
 python disaster-recovery/scripts/simulate_failure.py
 
 python disaster-recovery/scripts/restore.py
+```
+
 Generated report:
 
-text
-disaster-recovery/reports/dr-report.html
-What this demonstrates: Recovery objectives are measured through an actual backup and restore workflow rather than simply assumed. The CI pipeline also checks that the measured RTO remains within the configured threshold.
+`disaster-recovery/reports/dr-report.html`
 
-🧱 Phase 6 — Backend Application Platform (In Progress)
-Module: backend/
+The important distinction is that recovery objectives are measured through the backup and restore workflow rather than simply documented as theoretical targets.
 
-A production-quality FastAPI backend built on clean architecture principles. This is the foundation for the full-stack application that consumes the Phase 1 API and exposes it through a proper service layer with persistence, validation, and audit logging.
+---
 
-Architecture
-The backend uses a modular monolith organized into four strict layers:
+## 🧱 6. Backend Engineering Platform
 
-text
-api → application → domain ← infrastructure
-domain/ — pure business entities and rules. No FastAPI, SQLAlchemy, or httpx imports. Enforced by tests/unit/test_architecture.py.
+**Directory:** [`backend/`](./backend)
 
-application/ — use cases and ports (Protocols). Orchestrates domain entities and infrastructure adapters.
+The backend is a modular FastAPI application designed using clean architecture principles.
 
-infrastructure/ — adapters to external systems: SQLAlchemy ORM, HTTP clients, S3, etc.
+### Architecture
 
-api/ — thin HTTP layer. Delegates to application services.
+The application separates business rules from infrastructure and framework dependencies.
 
-Decision documented in backend/docs/adr/0001-modular-monolith.md.
+```text
+backend/app/
+│
+├── api/                 # HTTP endpoints and API versioning
+├── application/         # Use cases and application services
+├── domain/              # Business entities and domain rules
+├── infrastructure/      # Database and external service adapters
+├── core/                # Configuration, security and shared components
+└── worker/              # Background task processing
+```
 
-Session Progress
-Session	Focus	Status
-6.1	Clean architecture skeleton, PostgreSQL, Alembic, CI	✅ Complete
-6.2	SQLAlchemy models + first real migration	🔜 Next
-6.3	Repository pattern + service layer	🔜 Planned
-6.4	FastAPI routes under /api/v1/vms	🔜 Planned
-6.5	Error envelope, pagination, filtering	🔜 Planned
-6.6	Integration tests with testcontainers	🔜 Planned
-6.7	OpenAPI customization, demo + screenshots	🔜 Planned
-6.8	Backend README + Phase 6 final commit	🔜 Planned
-Quick Start
-bash
-# Start PostgreSQL
+Dependency direction:
+
+```text
+API → Application → Domain
+          ↑
+    Infrastructure
+```
+
+The domain layer remains independent of infrastructure-specific implementation details.
+
+Architecture decisions are documented in:
+
+[`backend/docs/adr/`](./backend/docs/adr)
+
+### Backend capabilities
+
+| Area | Implementation |
+|---|---|
+| API | FastAPI, REST, OpenAPI |
+| Database | PostgreSQL |
+| ORM | SQLAlchemy |
+| Migrations | Alembic |
+| Authentication | JWT |
+| Password security | Argon2id |
+| Authorization | Role-Based Access Control |
+| Multi-tenancy | Organization-level isolation |
+| Background processing | Celery |
+| Message broker | RabbitMQ |
+| Cache and event support | Redis |
+| Event delivery | Transactional event processing and SSE |
+| Testing | Pytest |
+| Linting | Ruff |
+| Type checking | Strict mypy |
+
+### Security and reliability
+
+The backend includes:
+
+- JWT authentication and token handling.
+- Role-based authorization.
+- Organization-level resource isolation.
+- Password hashing with Argon2id.
+- Audit logging.
+- API security controls.
+- OWASP-oriented security testing.
+- Structured application logging.
+- Error handling and validation.
+- Asynchronous task execution and operation tracking.
+
+### Quick start
+
+Start PostgreSQL:
+
+```bash
 docker compose -f docker-compose.backend.yml up -d postgres
+```
 
-# Set up the backend
+Install the backend:
+
+```bash
 cd backend
+
 python -m venv .venv
 source .venv/bin/activate
+
 pip install -e ".[dev]"
+```
 
-# Apply migrations
+Apply database migrations:
+
+```bash
 alembic upgrade head
+```
 
-# Run tests, lint, and type check
-pytest
+Run the backend test and quality checks:
+
+```bash
+pytest -q
+
 ruff check app tests
+
+ruff format --check app tests
+
 mypy app
-Or run the whole backend stack:
+```
 
-bash
+Alternatively, run the containerized backend stack:
+
+```bash
 docker compose -f docker-compose.backend.yml up --build
-# API:      http://localhost:8001/api/v1/docs
-# Health:   http://localhost:8001/health
-What Session 6.1 Demonstrates
-Clean architecture layers with enforced boundaries
+```
 
-PostgreSQL and Alembic configured from day one
+| Endpoint | Address |
+|---|---|
+| API documentation | `http://localhost:8001/api/v1/docs` |
+| Health check | `http://localhost:8001/health` |
 
-Strict tooling: ruff (lint + format) and mypy (strict type checking)
+---
 
-Architecture tests that prevent the domain layer from importing I/O libraries
+## 🎨 7. Frontend Application
 
-Structured JSON logging
+**Directory:** [`frontend/`](./frontend)
 
-API versioning under /api/v1
+A modern infrastructure management interface built with React and TypeScript.
 
-Automated CI with PostgreSQL service container
+### Technology stack
 
-ADR documenting the modular monolith decision
+- React
+- TypeScript
+- Vite
+- Tailwind CSS
+- shadcn/ui
+- TanStack Query
+- Zustand
+- React Router
+- Recharts
+- i18next
+
+### Implemented features
+
+**Infrastructure dashboard**
+- Overview interface.
+- Infrastructure navigation.
+- Summary and monitoring-oriented views.
+
+**Virtual machine management**
+- VM listing.
+- Name and power-state filtering.
+- Individual VM detail pages.
+- VM creation dialog.
+- Power on, power off, and restart operations.
+- Delete operations with confirmation.
 
-🔐 Phase 7 — Authentication & Authorization (Planned)
-Module: backend/ (extending Phase 6)
+**Operations management**
+- Asynchronous operation tracking.
+- Authenticated, fetch-based Server-Sent Events.
+- Polling fallback when streaming is unavailable.
+- Operation status and progress visibility.
 
-JWT-based authentication with secure token rotation.
+**Events and audit interface**
+- Event log table.
+- Event-type filtering.
+- Publication status.
+- Event payload preview.
 
-Role-Based Access Control: admin, operator, viewer.
+**User experience**
+- Dark, light, and system themes.
+- English and French translations.
+- Persistent theme preferences.
+- Toast notifications.
+- Error boundaries.
+- Skeleton loading states.
 
-Multi-tenancy with organization-level resource isolation.
+**Testing**
+- Frontend unit tests.
+- Playwright end-to-end tests.
 
-Argon2id password hashing.
+---
 
-OWASP API Security Top 10 mitigations.
+## ⚙️ 8. Production Engineering & Deployment
 
-Comprehensive audit logging.
+**Related directories:** [`k8s/`](./k8s), [`contracts/`](./contracts), [`loadtest/`](./loadtest), and [`.github/workflows/`](./.github/workflows)
 
-Security tests: authentication bypass, authorization escalation, injection.
+The production engineering component focuses on making the application reproducible, testable, observable, and deployable.
 
-Planned demonstration: Every protected endpoint has a corresponding authorization test proving unauthorized access is rejected.
+### Engineering capabilities
 
-⚙️ Phase 8 — Operations Engine (Planned)
-Module: backend/ (extending Phase 6)
+| Area | Implementation |
+|---|---|
+| Containerization | Multi-stage Docker builds |
+| Container orchestration | Kubernetes |
+| Deployment | Rolling and blue-green deployment patterns |
+| Scaling | Kubernetes HPA configuration |
+| Security | Trivy and application security checks |
+| Backend quality | Ruff, mypy, Pytest |
+| Frontend quality | Unit and browser-based E2E tests |
+| API integration | Contract testing |
+| Performance | Load testing with Locust |
+| CI/CD | GitHub Actions |
 
-Celery + RabbitMQ + Redis for asynchronous job processing.
+### Security and quality gates
 
-Idempotency keys preventing duplicate operations.
+The CI workflows validate application and infrastructure changes before they are considered complete.
 
-Retry policies with exponential backoff.
+The project includes automated checks for code quality, type correctness, application tests, infrastructure configuration, container security, and deployment-related validation.
 
-Dead-letter queues for permanently failed tasks.
+### Contract and load testing
 
-Transactional outbox pattern for reliable event publication.
+- [`contracts/`](./contracts) contains API contract testing components.
+- [`loadtest/`](./loadtest) contains load-testing configurations and scenarios.
 
-Saga pattern for multi-step operations.
+These components extend testing beyond individual functions and API endpoints to examine integration and operational behaviour.
 
-Server-Sent Events (SSE) for real-time progress streaming to the frontend.
+---
 
-Planned demonstration: A Terraform deployment submitted twice with the same idempotency key produces exactly one execution. The worker survives restart without duplicating jobs.
+## 🔁 Continuous Integration & Quality Assurance
 
-📡 Phase 9 — Observability & Reliability (Planned)
-Module: backend/ (extending Phase 6)
+GitHub Actions is used to automate validation across the repository.
 
-OpenTelemetry instrumentation for traces, metrics, and logs.
+### Validation areas
 
-Distributed tracing across API and background worker.
+| Validation | Purpose |
+|---|---|
+| Backend linting | Ruff code-quality checks |
+| Backend formatting | Ruff formatting verification |
+| Static type checking | Strict mypy |
+| Backend tests | Pytest |
+| Infrastructure tests | Automated Python tests |
+| Terraform validation | Infrastructure configuration correctness |
+| Monitoring smoke tests | Monitoring service validation |
+| Kubernetes validation | kubeconform |
+| Kubernetes smoke tests | kind deployment validation |
+| Disaster recovery | Backup, restore, RTO/RPO validation |
+| Frontend tests | Unit and component testing |
+| Browser E2E | Playwright |
+| Security checks | Container and application security gates |
+| Contract tests | API compatibility |
+| Load tests | Performance and workload validation |
 
-Structured JSON logs with trace IDs.
+**Latest backend CI verification:**
 
-Application metrics exposed to Prometheus.
+```text
+Ruff lint:             Passed
+Ruff format:           Passed
+Mypy:                  Passed
+Pytest:                196 passed, 5 skipped
+```
 
-Circuit breakers for downstream dependencies.
+The backend test run reported approximately **85% coverage**.
 
-Request timeouts and graceful shutdown.
+The frontend test suite additionally includes 14 unit tests and 5 Playwright end-to-end tests.
 
-Reliability tests: dependency failure, partial degradation, recovery.
+For the latest workflow results, see:
 
-Planned demonstration: A single request can be traced from HTTP handler through the service layer, repository, background worker, and back.
+[GitHub Actions — Workflow Runs](https://github.com/adnanphp/nutanix-infra-platform/actions)
 
-🎨 Phase 10 — Frontend Foundation (Planned)
-Module: frontend/
+---
 
-React 18 + TypeScript (strict mode).
+## 📂 Repository Structure
 
-Vite for development and build.
-
-Tailwind CSS + shadcn/ui component system.
-
-TanStack Query for server state.
-
-Zustand for client state.
-
-React Router for navigation.
-
-Accessible components (WCAG 2.1 AA).
-
-Internationalization (English and French).
-
-Design tokens, dark and light mode.
-
-Planned demonstration: A complete infrastructure dashboard consuming the Phase 6 API, with a consistent design system across every page.
-
-🚀 Phase 11 — Advanced Frontend (Planned)
-Module: frontend/ (extending Phase 10)
-
-Server-Sent Events for live operation status.
-
-Recharts for time-series dashboards.
-
-Virtualized tables for large datasets.
-
-Code splitting and lazy loading.
-
-Core Web Vitals measurement and optimization.
-
-Playwright end-to-end tests.
-
-Vitest + React Testing Library unit tests.
-
-Visual regression testing.
-
-Planned demonstration: A live monitoring dashboard with real-time charts, plus an E2E test that logs in, submits a deployment, watches progress stream, and verifies the result.
-
-🏭 Phase 12 — Production Engineering (Planned)
-Module: deploy/
-
-Multi-stage Docker builds with distroless or slim base images.
-
-Container security scanning (Trivy, Bandit, pip-audit).
-
-Kubernetes resource limits and Horizontal Pod Autoscaling.
-
-Secrets management via Kubernetes Secrets or external vault.
-
-Blue-green and rolling deployment strategies.
-
-Database migration strategy with rollback procedures.
-
-Load testing with Locust.
-
-Mutation testing with mutmut.
-
-Contract testing between frontend and backend.
-
-Full-stack CI/CD pipeline.
-
-Planned demonstration: A documented blue-green deployment with measured rollback time, plus load test results showing the system handles concurrent users within defined SLOs.
-
-🔁 Continuous Integration & Quality Checks
-The repository uses GitHub Actions to automatically validate each development phase.
-
-Current CI Jobs
-CI Job	Purpose	Status
-pytest	Phase 1 AHV automation tests	✅ Passing
-Terraform Validate	Phase 2 Terraform validation	✅ Passing
-Monitoring Smoke	Phase 3 monitoring stack validation	✅ Passing
-kubeconform	Phase 4 Kubernetes manifest validation	✅ Passing
-kind Smoke	Phase 4 Kubernetes deployment smoke test	✅ Passing
-DR RTO/RPO	Phase 5 disaster recovery validation	✅ Passing
-Backend Tests	Phase 6 lint, type check, migrations, tests	🚧 Added in 6.1
-CI runs on every push and pull request. All jobs must pass before merging to main.
-
-📂 Repository Structure
-text
+```text
 nutanix-infra-platform/
 │
 ├── .github/
-│   └── workflows/
+│   └── workflows/              # CI/CD workflows
 │
-├── ahv-automation/           # Phase 1: AHV VM automation
-│   ├── docs/
+├── ahv-automation/              # Nutanix AHV automation API
 │   ├── src/
-│   └── tests/
-│
-├── terraform/                # Phase 2: IaC modules
-│   ├── environments/
-│   └── modules/
-│
-├── monitoring/               # Phase 3: Prometheus + Grafana
-│   ├── exporters/
-│   ├── prometheus/
-│   ├── grafana/
+│   ├── tests/
 │   └── docs/
 │
-├── k8s/                      # Phase 4: Kubernetes manifests
-│
-├── disaster-recovery/        # Phase 5: Backup and restore
-│   ├── scripts/
-│   ├── reports/
-│   └── docs/
-│
-├── backend/                  # Phase 6–9: FastAPI backend (in progress)
+├── backend/                     # FastAPI application platform
 │   ├── app/
 │   │   ├── api/
 │   │   ├── application/
 │   │   ├── core/
 │   │   ├── domain/
-│   │   └── infrastructure/
+│   │   ├── infrastructure/
+│   │   └── worker/
 │   ├── migrations/
 │   ├── tests/
-│   ├── docs/adr/
+│   ├── docs/
 │   └── pyproject.toml
 │
-├── frontend/                 # Phase 10–11: React frontend (planned)
+├── contracts/                   # API contract testing
 │
-├── deploy/                   # Phase 12: Production deployment (planned)
+├── disaster-recovery/           # Backup and restore workflows
+│   ├── scripts/
+│   ├── reports/
+│   └── docs/
 │
-├── docker-compose.monitoring.yml
-├── docker-compose.dr.yml
+├── docs/                        # Project documentation
+│
+├── frontend/                    # React + TypeScript application
+│
+├── k8s/                         # Kubernetes manifests
+│
+├── loadtest/                    # Load testing
+│
+├── monitoring/                  # Prometheus + Grafana
+│   ├── exporters/
+│   ├── prometheus/
+│   ├── grafana/
+│   └── docs/
+│
+├── terraform/                   # Nutanix Terraform modules
+│   ├── environments/
+│   └── modules/
+│
 ├── docker-compose.backend.yml
+├── docker-compose.dr.yml
+├── docker-compose.monitoring.yml
+│
+├── .trivyignore.yaml
+├── .gitignore
 └── README.md
-📝 Implementation & Validation Notes
-This project distinguishes between locally implemented and tested components, configuration validation, and functionality requiring external infrastructure.
+```
 
-Component	Current implementation
-AHV automation	FastAPI application with mock Prism adapter
-Terraform	Formatted and validated configuration; live execution requires Nutanix access
-Monitoring	Docker-based Prometheus and Grafana stack
-Kubernetes	Manifests deployed and smoke-tested with kind
-Disaster Recovery	S3-compatible backup/restore workflow with measured RTO/RPO
-Backend (Phase 6)	FastAPI + PostgreSQL + Alembic with clean architecture, tested locally and in CI
-Backend auth/jobs/observability (Phases 7–9)	Planned; will be added incrementally with tests and documentation
-Frontend (Phases 10–11)	Planned; will be built against real Phase 6 APIs
-Production engineering (Phase 12)	Planned; will include measured deployment and load test results
-CI/CD	Automated GitHub Actions jobs validating each phase
-The project is designed to be reproducible without requiring immediate access to a physical Nutanix cluster. Where live infrastructure is required, the repository documents the relevant requirements.
+---
 
-🎯 Skills Demonstrated
-Infrastructure & DevOps
-Nutanix infrastructure automation concepts.
+## 🛠️ Technology Stack
 
-Nutanix Prism v4 API integration architecture.
+| Category | Technologies |
+|---|---|
+| Programming languages | Python, TypeScript |
+| Backend framework | FastAPI |
+| Frontend framework | React |
+| API development | REST, OpenAPI, Pydantic |
+| Database | PostgreSQL |
+| ORM and migrations | SQLAlchemy, Alembic |
+| Authentication | JWT, Argon2id |
+| Background processing | Celery |
+| Messaging | RabbitMQ |
+| Caching and event support | Redis |
+| Infrastructure | Nutanix AHV, Prism API |
+| Infrastructure as Code | Terraform |
+| Containers | Docker, Docker Compose |
+| Orchestration | Kubernetes, kind |
+| Monitoring | Prometheus, Grafana |
+| Disaster recovery | boto3, S3-compatible storage |
+| Frontend state | TanStack Query, Zustand |
+| Frontend styling | Tailwind CSS, shadcn/ui |
+| Testing | Pytest, Vitest, Playwright |
+| Static analysis | Ruff, mypy |
+| Security | Trivy and application security checks |
+| Performance testing | Locust |
+| CI/CD | GitHub Actions |
+| Documentation | Markdown, Mermaid, ADRs |
 
-Terraform infrastructure as code.
+---
 
-Docker and containerized services.
+## 📝 Implementation Scope & Technical Boundaries
 
-Kubernetes manifests and kind deployments.
+The repository distinguishes between implemented software, locally validated infrastructure, and operations requiring external infrastructure.
 
-Prometheus metrics and Grafana dashboards.
+| Component | Implementation scope |
+|---|---|
+| AHV automation | FastAPI application with mock Prism adapter |
+| Terraform | Validated infrastructure configuration; live provisioning requires Nutanix access |
+| Monitoring | Containerized Prometheus and Grafana environment |
+| Kubernetes | Manifests and deployment validation using kind |
+| Disaster recovery | S3-compatible backup and restore with measured recovery objectives |
+| Backend | FastAPI, PostgreSQL, authentication, authorization, operations and event processing |
+| Frontend | React and TypeScript infrastructure management interface |
+| Production engineering | CI/CD, security gates, deployment patterns, contract and load testing |
 
-Backup and disaster recovery workflows.
+The platform is designed to be reproducible without requiring immediate access to physical Nutanix infrastructure. Where external infrastructure is necessary, the relevant requirements are documented.
 
-RTO/RPO measurement.
+---
 
-Automated testing and CI/CD.
+## 🎯 Engineering Skills Demonstrated
 
-Backend Engineering (Phases 6–9)
-Python and FastAPI development.
+### Infrastructure & Cloud Engineering
+- Nutanix AHV infrastructure automation concepts.
+- Prism API integration architecture.
+- Terraform infrastructure as code.
+- Docker and containerized services.
+- Kubernetes deployment and validation.
+- Infrastructure monitoring.
+- Disaster recovery and RTO/RPO measurement.
 
-Clean architecture and modular monolith design.
+### Backend Engineering
+- Python and FastAPI.
+- REST API design and OpenAPI.
+- Clean architecture and modular monoliths.
+- PostgreSQL database engineering.
+- SQLAlchemy and Alembic.
+- JWT authentication and RBAC.
+- Multi-tenancy and audit logging.
+- Asynchronous processing and event-driven workflows.
+- Strict static type checking and automated testing.
 
-PostgreSQL database design with SQLAlchemy and Alembic.
+### Frontend Engineering
+- React and TypeScript.
+- Component-based application architecture.
+- Infrastructure dashboards.
+- Server state and client state management.
+- Real-time updates using SSE.
+- Internationalization.
+- Responsive interface development.
+- Browser-based end-to-end testing.
 
-JWT authentication and role-based access control (planned).
+### DevOps & Production Engineering
+- GitHub Actions CI/CD.
+- Container security scanning.
+- Kubernetes deployment patterns.
+- Horizontal Pod Autoscaling.
+- Contract testing.
+- Load testing.
+- Automated infrastructure validation.
+- Monitoring and operational reliability.
 
-Distributed job processing with Celery and RabbitMQ (planned).
+---
 
-OpenTelemetry observability (planned).
+## 🗺️ Future Development
 
-Comprehensive automated testing.
+Although the twelve planned development phases have been implemented, the platform can continue evolving through:
 
-Frontend Engineering (Phases 10–11)
-React and TypeScript development.
+- Testing the Prism adapter against a real Nutanix lab.
+- Executing Terraform provisioning against live infrastructure.
+- Expanding infrastructure metrics and Grafana dashboards.
+- Adding additional disaster recovery scenarios.
+- Improving performance under concurrent workloads.
+- Expanding integration and security test coverage.
+- Refining deployment automation and operational documentation.
 
-Component design systems and accessibility.
+---
 
-Server state management with TanStack Query.
+## 👨‍💻 Author
 
-Real-time updates via Server-Sent Events (planned).
-
-End-to-end testing with Playwright (planned).
-
-Full-Stack Integration (Phase 12)
-API contract management between frontend and backend.
-
-End-to-end type safety.
-
-Secure authentication integration.
-
-Production deployment strategies.
-
-Load testing and performance verification.
-
-🗺️ Future Improvements
-Test the Prism adapter against a real Nutanix lab.
-
-Execute Terraform provisioning against live Nutanix infrastructure.
-
-Explore Kubernetes deployment on Nutanix AHV.
-
-Expand infrastructure metrics and Grafana dashboards.
-
-Add additional disaster recovery scenarios.
-
-Complete the full-stack application phases 6–12.
-
-👨‍💻 Author
-Muhammad Adnan Shahzad
+**Muhammad Adnan Shahzad**
 
 Machine Learning & AI Engineer | Infrastructure Automation | Cloud & DevOps
 
-GitHub: @adnanphp
+- GitHub: [@adnanphp](https://github.com/adnanphp)
+- LinkedIn: [adnanphy](https://www.linkedin.com/in/adnanphy/)
 
-LinkedIn: adnanphy
+---
 
-<p align="center"> <strong>Built to demonstrate practical infrastructure engineering and full-stack application development through automation, observability, orchestration, and resilience.</strong> </p>
+<p align="center">
+  <strong>Built with Python, infrastructure automation, distributed services, modern web technologies, and a strong emphasis on testing and engineering discipline.</strong>
+</p>
 
-## Frontend Features (Phase 10)
-
-- **VM Management**: list with name/power-state filters, detail page,
-  create dialog, power on/off/restart, delete with confirmation
-- **Operations Tracking**: track async operations by ID with SSE live
-  updates (fetch-based, authenticated) and polling fallback
-- **Events Audit Log**: outbox event table with event-type filter,
-  publication status, and payload preview
-- **Dark Mode**: light/dark/system toggle persisted to localStorage
-- **i18n**: English and French translations via i18next
-- **Error Handling**: Sonner toasts for all mutations, ErrorBoundary
-  for uncaught render errors, Skeleton loading states
-- **Tests**: 201 backend + 14 frontend unit + 5 Playwright E2E = 220 tests
+<p align="center">
+  ⭐ If you find this project interesting, consider giving the repository a star.
+</p>
